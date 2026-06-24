@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}My Research Progress{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">My Progress</li>{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">
+      <i class="bi bi-graph-up me-2"></i>
+      {% if is_own %}My Research Progress{% else %}{{ student.get_full_name }}'s Progress{% endif %}
+    </h1>
+  </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="fw-semibold">Overall Progress</span>
+      <span class="fw-bold text-primary">{{ completed }}/{{ total }} milestones completed</span>
+    </div>
+    <div class="progress" style="height:16px;border-radius:99px">
+      <div class="progress-bar bg-primary"
+           style="width:{{ percentage }}%;border-radius:99px;transition:width 1s ease">
+        {{ percentage }}%
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Milestone Timeline -->
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-list-check me-2"></i>Milestone Timeline
+        </h6>
+      </div>
+      <div class="card-body p-0">
+        {% for milestone in milestones %}
+        <div class="milestone-item d-flex align-items-start gap-3 p-3
+                    {% if not forloop.last %}border-bottom{% endif %}
+                    {% if milestone.status == 'approved' %}bg-success bg-opacity-10{% endif %}
+                    {% if milestone.is_overdue %}bg-danger bg-opacity-10{% endif %}">
+
+          <!-- Icon -->
+          <div class="milestone-icon flex-shrink-0 text-center" style="width:40px">
+            <i class="bi {{ milestone.status_icon }} fs-4 text-{{ milestone.status_color }}"></i>
+            <div class="text-muted" style="font-size:0.65rem">{{ milestone.sequence }}</div>
+          </div>
+
+          <!-- Content -->
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="fw-semibold small">
+                  {{ milestone.get_milestone_type_display }}
+                </div>
+                {% if milestone.due_date %}
+                <small class="text-muted">
+                  Due: {{ milestone.due_date|date:"M d, Y" }}
+                  {% if milestone.is_overdue %}
+                  <span class="badge bg-danger ms-1">Overdue</span>
+                  {% endif %}
+                </small>
+                {% endif %}
+              </div>
+              <span class="badge bg-{{ milestone.status_color }} ms-2">
+                {{ milestone.get_status_display }}
+              </span>
+            </div>
+
+            {% if milestone.submitted_at %}
+            <div class="mt-1">
+              <small class="text-muted">
+                Submitted: {{ milestone.submitted_at|date:"M d, Y" }}
+              </small>
+            </div>
+            {% endif %}
+
+            {% if milestone.reviewer_comments %}
+            <div class="mt-2 p-2 bg-light rounded small">
+              <strong>Reviewer:</strong> {{ milestone.reviewer_comments }}
+            </div>
+            {% endif %}
+
+            <!-- Actions -->
+            <div class="mt-2 d-flex gap-2">
+              {% if is_own and milestone.status != 'approved' %}
+              <a href="{% url 'progress:submit_milestone' milestone.pk %}"
+                 class="btn btn-xs btn-primary">
+                <i class="bi bi-upload me-1"></i>
+                {% if milestone.status == 'pending' %}Submit{% else %}Resubmit{% endif %}
+              </a>
+              {% endif %}
+
+              {% if not is_own and milestone.status == 'submitted' %}
+              <a href="{% url 'progress:review_milestone' milestone.pk %}"
+                 class="btn btn-xs btn-success">
+                <i class="bi bi-check-circle me-1"></i>Review
+              </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-chat-left-text me-2"></i>Progress Notes
+        </h6>
+      </div>
+      <div class="card-body p-0">
+        {% for note in notes %}
+        <div class="p-3 {% if not forloop.last %}border-bottom{% endif %}">
+          <div class="d-flex justify-content-between mb-1">
+            <strong class="small">{{ note.author.get_full_name }}</strong>
+            <small class="text-muted">{{ note.created_at|timesince }} ago</small>
+          </div>
+          {% if note.is_private %}
+          <span class="badge bg-warning text-dark mb-1">Private</span>
+          {% endif %}
+          <p class="small mb-0">{{ note.content }}</p>
+        </div>
+        {% empty %}
+        <div class="p-3 text-muted small text-center">
+          No notes yet.
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

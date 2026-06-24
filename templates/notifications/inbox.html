@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Notifications — ACT Research System{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Notifications</li>{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <h1 class="page-title">
+    <i class="bi bi-bell me-2"></i>Notifications
+    {% if unread_count > 0 %}
+    <span class="badge bg-danger ms-2">{{ unread_count }} unread</span>
+    {% endif %}
+  </h1>
+  <div class="d-flex gap-2">
+    <a href="?type=unread" class="btn btn-sm {% if filter_type == 'unread' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      Unread
+    </a>
+    <a href="?" class="btn btn-sm {% if not filter_type %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      All
+    </a>
+    {% if unread_count > 0 %}
+    <form method="post" action="{% url 'notifications:mark_all_read' %}">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-success">
+        <i class="bi bi-check-all me-1"></i>Mark All Read
+      </button>
+    </form>
+    {% endif %}
+    <a href="{% url 'notifications:preferences' %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-gear me-1"></i>Preferences
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% for notif in page_obj %}
+    <div class="notification-item d-flex align-items-start gap-3 p-3 border-bottom
+                {% if not notif.is_read %}bg-primary bg-opacity-10{% endif %}">
+
+      <!-- Icon -->
+      <div class="notif-icon flex-shrink-0">
+        <i class="bi {{ notif.icon }} fs-4"></i>
+      </div>
+
+      <!-- Content -->
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <strong class="small {% if not notif.is_read %}text-primary{% endif %}">
+              {{ notif.title }}
+            </strong>
+            {% if notif.priority == 'urgent' %}
+            <span class="badge bg-danger ms-1">Urgent</span>
+            {% elif notif.priority == 'high' %}
+            <span class="badge bg-warning text-dark ms-1">Important</span>
+            {% endif %}
+          </div>
+          <small class="text-muted ms-2 flex-shrink-0">
+            {{ notif.created_at|timesince }} ago
+          </small>
+        </div>
+        <p class="small text-muted mb-1 mt-1">{{ notif.message }}</p>
+        <div class="d-flex align-items-center gap-2">
+          {% if notif.link %}
+          <a href="{{ notif.link }}" class="btn btn-xs btn-outline-primary">
+            View Details
+          </a>
+          {% endif %}
+          {% if not notif.is_read %}
+          <form method="post" action="{% url 'notifications:mark_read' notif.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-xs btn-outline-secondary">
+              <i class="bi bi-check me-1"></i>Mark Read
+            </button>
+          </form>
+          {% else %}
+          <small class="text-muted">
+            <i class="bi bi-check-all me-1"></i>Read {{ notif.read_at|timesince }} ago
+          </small>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="text-center py-5">
+      <i class="bi bi-bell-slash display-1 text-muted"></i>
+      <h5 class="mt-3">No notifications</h5>
+      <p class="text-muted">You're all caught up!</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer">
+    <nav>
+      <ul class="pagination pagination-sm mb-0 justify-content-center">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

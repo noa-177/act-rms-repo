@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Schedule Proposal Defense{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'defense:defense_list' %}">Defenses</a></li>
+<li class="breadcrumb-item active">Schedule Proposal Defense</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-calendar-plus me-2"></i>Schedule Proposal Defense
+  </h1>
+  <p class="text-muted">{{ proposal.title }}</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    {% if existing %}
+    <div class="alert alert-warning">
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      A defense is already scheduled for this proposal. Saving will update it.
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-calendar-event me-2"></i>Defense Details
+        </h6>
+      </div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
+              {{ form.defense_date }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Time <span class="text-danger">*</span></label>
+              {{ form.defense_time }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Room <span class="text-danger">*</span></label>
+            {{ form.room }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Venue Notes</label>
+            {{ form.venue_notes }}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Internal Examiner</label>
+              {{ form.internal_examiner }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">External Examiner</label>
+              {{ form.external_examiner }}
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Chairperson</label>
+            {{ form.chairperson }}
+          </div>
+          {% for field in form %}
+          {% if field.errors %}
+          <div class="text-danger small mb-2">{{ field.label }}: {{ field.errors.0 }}</div>
+          {% endif %}
+          {% endfor %}
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="bi bi-calendar-check me-2"></i>
+              Schedule Defense & Notify Participants
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-file-text me-2"></i>Proposal Info</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item small">
+          <strong>Student:</strong> {{ proposal.student.get_full_name }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Department:</strong> {{ proposal.department.name|default:"—" }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Status:</strong>
+          <span class="badge bg-success">{{ proposal.get_status_display }}</span>
+        </li>
+        <li class="list-group-item small">
+          <strong>Versions:</strong> {{ proposal.version_count }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Submitted:</strong> {{ proposal.submitted_at|date:"M d, Y" }}
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

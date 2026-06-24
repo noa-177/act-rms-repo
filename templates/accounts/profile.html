@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}My Profile — ACT Thesis Repository{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">My Profile</li>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-person-circle me-2"></i>My Profile</h1>
+</div>
+
+<div class="row g-4">
+
+  <!-- Profile Card -->
+  <div class="col-lg-3">
+    <div class="card text-center p-4">
+      <img src="{{ user.get_avatar_url }}" class="rounded-circle mx-auto mb-3"
+           width="90" height="90" style="object-fit:cover" alt="avatar">
+      <h5 class="mb-1">{{ user.get_full_name }}</h5>
+      <span class="badge bg-primary">{{ user.get_role_display }}</span>
+      {% if user.department %}
+      <p class="text-muted small mt-2 mb-0">{{ user.department.name }}</p>
+      {% endif %}
+      {% if user.email %}
+      <p class="text-muted small mb-0">{{ user.email }}</p>
+      {% endif %}
+      <hr>
+      <div class="d-flex justify-content-around">
+        <div>
+          <div class="fw-bold fs-5 text-primary">{{ thesis_count }}</div>
+          <small class="text-muted">Uploads</small>
+        </div>
+        <div>
+          <div class="fw-bold fs-5 text-success">{{ user.bookmarks.count }}</div>
+          <small class="text-muted">Bookmarks</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Edit Profile</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% crispy form %}
+          <input type="hidden" name="update_profile" value="1">
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password + Activity -->
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-lock me-2"></i>Change Password</h5>
+      </div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Current Password</label>
+            <input type="password" name="current_password" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">New Password</label>
+            <input type="password" name="new_password" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Confirm New Password</label>
+            <input type="password" name="confirm_password" class="form-control" required>
+          </div>
+          <input type="hidden" name="change_password" value="1">
+          <button type="submit" class="btn btn-warning w-100">Update Password</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-activity me-2"></i>Recent Activity</h5>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for log in recent_activity %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <small>{{ log.get_action_display }}</small>
+          <small class="text-muted">{{ log.timestamp|timesince }} ago</small>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted small text-center py-3">No recent activity.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

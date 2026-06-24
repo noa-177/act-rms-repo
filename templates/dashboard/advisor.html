@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Advisor Dashboard — ACT Research System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    {% now "G" as hour %}
+    Good {% if hour < "12" %}Morning{% elif hour < "17" %}Afternoon{% else %}Evening{% endif %},
+    Dr. {{ request.user.last_name }}! 👋
+  </h1>
+  <p class="text-muted mb-0">Advisor · {% now "l, N j, Y" %}</p>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center p-3">
+      <div class="stat-icon bg-primary bg-opacity-10 text-primary mx-auto">
+        <i class="bi bi-people fs-4"></i>
+      </div>
+      <div class="stat-value">{{ total_students }}</div>
+      <div class="stat-label">My Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center p-3">
+      <div class="stat-icon bg-success bg-opacity-10 text-success mx-auto">
+        <i class="bi bi-check-circle fs-4"></i>
+      </div>
+      <div class="stat-value">{{ approved_proposals }}</div>
+      <div class="stat-label">Approved Proposals</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center p-3 {% if pending_reviews.count > 0 %}border-warning{% endif %}">
+      <div class="stat-icon bg-warning bg-opacity-10 text-warning mx-auto">
+        <i class="bi bi-clipboard-check fs-4"></i>
+      </div>
+      <div class="stat-value">{{ pending_reviews.count }}</div>
+      <div class="stat-label">Pending Reviews</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center p-3">
+      <div class="stat-icon bg-danger bg-opacity-10 text-danger mx-auto">
+        <i class="bi bi-exclamation-triangle fs-4"></i>
+      </div>
+      <div class="stat-value">{{ struggling|length }}</div>
+      <div class="stat-label">Need Attention</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+  <!-- Pending Milestone Reviews -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+          <i class="bi bi-clipboard-check me-2"></i>Pending Milestone Reviews
+        </h6>
+        <a href="{% url 'progress:all_students' %}" class="btn btn-xs btn-outline-primary">
+          All Students
+        </a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for ms in pending_reviews %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="small fw-semibold">
+              {{ ms.student.get_full_name }}
+            </div>
+            <small class="text-muted">
+              {{ ms.get_milestone_type_display }}
+            </small>
+          </div>
+          <a href="{% url 'progress:review_milestone' ms.pk %}"
+             class="btn btn-xs btn-success">
+            Review
+          </a>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          No pending reviews. 🎉
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Students Needing Attention -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-exclamation-triangle me-2 text-warning"></i>Students Needing Attention
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for item in struggling %}
+        <li class="list-group-item d-flex align-items-center gap-3 py-2">
+          <img src="{{ item.student.get_avatar_url }}"
+               class="rounded-circle flex-shrink-0"
+               width="36" height="36" style="object-fit:cover">
+          <div class="flex-grow-1">
+            <div class="small fw-semibold">
+              {{ item.student.get_full_name }}
+            </div>
+            <div class="progress mt-1" style="height:6px;width:120px">
+              <div class="progress-bar bg-warning"
+                   style="width:{{ item.percentage }}%"></div>
+            </div>
+            <small class="text-muted">{{ item.percentage }}% complete</small>
+          </div>
+          <a href="{% url 'progress:student_progress' item.student.pk %}"
+             class="btn btn-xs btn-outline-primary">
+            View
+          </a>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          All students are on track! 🎉
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- All My Students -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0">
+      <i class="bi bi-people me-2"></i>My Students
+    </h6>
+    <a href="{% url 'progress:all_students' %}" class="btn btn-xs btn-outline-primary">
+      Full View
+    </a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Student</th>
+            <th>Proposal</th>
+            <th>Progress</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for proposal in my_proposals %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ proposal.student.get_avatar_url }}"
+                     class="rounded-circle" width="32" height="32"
+                     style="object-fit:cover">
+                <div>
+                  <div class="small fw-semibold">
+                    {{ proposal.student.get_full_name }}
+                  </div>
+                  <small class="text-muted">
+                    {{ proposal.student.department.name|default:"—" }}
+                  </small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <small class="text-muted">{{ proposal.title|truncatechars:35 }}</small>
+            </td>
+            <td>
+              <div class="progress" style="height:6px;width:100px">
+                <div class="progress-bar bg-primary" style="width:50%"></div>
+              </div>
+            </td>
+            <td>
+              <a href="{% url 'progress:student_progress' proposal.student.pk %}"
+                 class="btn btn-xs btn-outline-primary">
+                Progress
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">
+              No students assigned yet.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

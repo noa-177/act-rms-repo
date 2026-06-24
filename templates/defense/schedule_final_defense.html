@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Schedule Final Defense{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'defense:defense_list' %}">Defenses</a></li>
+<li class="breadcrumb-item active">Schedule Final Defense</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-mortarboard me-2"></i>Schedule Final Thesis Defense
+  </h1>
+  <p class="text-muted">{{ thesis.title }}</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    {% if existing %}
+    <div class="alert alert-warning">
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      A final defense is already scheduled. Saving will update it.
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
+              {{ form.defense_date }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Time <span class="text-danger">*</span></label>
+              {{ form.defense_time }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Room <span class="text-danger">*</span></label>
+            {{ form.room }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Venue Notes</label>
+            {{ form.venue_notes }}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Internal Examiner</label>
+              {{ form.internal_examiner }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">External Examiner</label>
+              {{ form.external_examiner }}
+            </div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Advisor</label>
+            {{ form.advisor }}
+          </div>
+          {% for field in form %}
+          {% if field.errors %}
+          <div class="text-danger small mb-2">{{ field.label }}: {{ field.errors.0 }}</div>
+          {% endif %}
+          {% endfor %}
+          <div class="d-grid">
+            <button type="submit" class="btn btn-success btn-lg">
+              <i class="bi bi-calendar-check me-2"></i>
+              Schedule Final Defense & Notify
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-journal-text me-2"></i>Thesis Info</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item small">
+          <strong>Author:</strong> {{ thesis.author_names }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Department:</strong> {{ thesis.department.name }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Year:</strong> {{ thesis.year }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Pages:</strong> {{ thesis.page_count|default:"—" }}
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}All Students Progress{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Students Progress</li>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-people me-2"></i>Students Progress Overview
+  </h1>
+</div>
+
+{% if student_data %}
+<div class="row g-3">
+  {% for data in student_data %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <img src="{{ data.student.get_avatar_url }}"
+               class="rounded-circle flex-shrink-0"
+               width="48" height="48" style="object-fit:cover">
+          <div>
+            <div class="fw-semibold">{{ data.student.get_full_name }}</div>
+            <small class="text-muted">{{ data.student.department.name|default:"No Dept" }}</small>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between mb-1">
+          <small class="text-muted">Progress</small>
+          <small class="fw-bold text-primary">{{ data.percentage }}%</small>
+        </div>
+        <div class="progress mb-3" style="height:8px;border-radius:99px">
+          <div class="progress-bar
+                      {% if data.percentage == 100 %}bg-success
+                      {% elif data.percentage >= 50 %}bg-primary
+                      {% else %}bg-warning{% endif %}"
+               style="width:{{ data.percentage }}%;border-radius:99px">
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between text-center mb-3">
+          {% for milestone in data.milestones|slice:":5" %}
+          <div title="{{ milestone.get_milestone_type_display }}">
+            <i class="bi {{ milestone.status_icon }} text-{{ milestone.status_color }}"></i>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="text-muted small mb-3">
+          {{ data.completed }}/{{ data.total }} milestones completed
+        </div>
+
+        <a href="{% url 'progress:student_progress' data.student.pk %}"
+           class="btn btn-outline-primary btn-sm w-100">
+          <i class="bi bi-eye me-1"></i>View Progress
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="text-center py-5">
+  <i class="bi bi-people display-1 text-muted"></i>
+  <h4 class="mt-3">No Students Found</h4>
+  <p class="text-muted">No students assigned to you yet.</p>
+</div>
+{% endif %}
+{% endblock %}

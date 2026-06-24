@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Submit Review{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item"><a href="{% url 'proposals:detail' proposal.pk %}">{{ proposal.title|truncatechars:30 }}</a></li>
+<li class="breadcrumb-item active">Submit Review</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-pencil-square me-2"></i>Submit Review</h1>
+  <p class="text-muted">{{ proposal.title }} — Version {{ version.version_number }}</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% crispy form %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Proposal Info</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item small">
+          <strong>Student:</strong> {{ proposal.student.get_full_name }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Version:</strong> {{ version.version_number }}
+        </li>
+        <li class="list-group-item small">
+          <strong>Submitted:</strong> {{ version.submitted_at|date:"M d, Y" }}
+        </li>
+        <li class="list-group-item small">
+          <strong>File Size:</strong> {{ version.file_size_mb }} MB
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

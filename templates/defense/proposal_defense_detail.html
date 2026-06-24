@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Proposal Defense — {{ proposal.title|truncatechars:40 }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'defense:defense_list' %}">Defenses</a></li>
+<li class="breadcrumb-item active">Proposal Defense</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">
+      <i class="bi bi-camera-video me-2"></i>Proposal Defense
+    </h1>
+    <p class="text-muted mb-0">{{ proposal.title }}</p>
+  </div>
+  {% if is_admin and not defense.is_completed %}
+  <a href="{% url 'defense:record_proposal_result' defense.pk %}"
+     class="btn btn-primary align-self-start">
+    <i class="bi bi-pencil-square me-2"></i>Record Result
+  </a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+
+    <!-- Defense Info -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Defense Schedule</h6>
+      </div>
+      <div class="row g-0">
+        <div class="col-md-3 p-3 text-center border-end">
+          <div class="text-muted small">Date</div>
+          <div class="fw-bold">{{ defense.defense_date|date:"M d" }}</div>
+          <div class="text-muted small">{{ defense.defense_date|date:"Y" }}</div>
+        </div>
+        <div class="col-md-3 p-3 text-center border-end">
+          <div class="text-muted small">Time</div>
+          <div class="fw-bold">{{ defense.defense_time|time:"H:i" }}</div>
+        </div>
+        <div class="col-md-3 p-3 text-center border-end">
+          <div class="text-muted small">Room</div>
+          <div class="fw-bold">{{ defense.room }}</div>
+        </div>
+        <div class="col-md-3 p-3 text-center">
+          <div class="text-muted small">Result</div>
+          <span class="badge bg-{{ defense.result_color }} fs-6">
+            {{ defense.get_result_display }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Details -->
+    {% if defense.is_completed %}
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-trophy me-2"></i>Defense Result</h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="text-muted small">Result</div>
+            <span class="badge bg-{{ defense.result_color }} fs-6">
+              {{ defense.get_result_display }}
+            </span>
+          </div>
+          {% if defense.score %}
+          <div class="col-md-6">
+            <div class="text-muted small">Score</div>
+            <div class="fw-bold fs-4">{{ defense.score }}/100</div>
+            <div class="progress mt-1" style="height:6px">
+              <div class="progress-bar bg-{{ defense.result_color }}"
+                   style="width:{{ defense.score }}%"></div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        {% if defense.examiner_comments %}
+        <div class="mb-3">
+          <div class="text-muted small fw-semibold">Examiner Comments</div>
+          <p class="mt-1">{{ defense.examiner_comments }}</p>
+        </div>
+        {% endif %}
+        {% if defense.questions_asked %}
+        <div class="mb-3">
+          <div class="text-muted small fw-semibold">Questions Asked</div>
+          <p class="mt-1">{{ defense.questions_asked }}</p>
+        </div>
+        {% endif %}
+        {% if defense.corrections_required %}
+        <div class="alert alert-warning">
+          <strong>Required Corrections:</strong>
+          <p class="mb-0 mt-1">{{ defense.corrections_required }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <div class="col-lg-4">
+
+    <!-- Examiners -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-people me-2"></i>Panel</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% if defense.internal_examiner %}
+        <li class="list-group-item small">
+          <div class="text-muted">Internal Examiner</div>
+          <div class="fw-semibold">{{ defense.internal_examiner.get_full_name }}</div>
+        </li>
+        {% endif %}
+        {% if defense.external_examiner %}
+        <li class="list-group-item small">
+          <div class="text-muted">External Examiner</div>
+          <div class="fw-semibold">{{ defense.external_examiner.get_full_name }}</div>
+        </li>
+        {% endif %}
+        {% if defense.chairperson %}
+        <li class="list-group-item small">
+          <div class="text-muted">Chairperson</div>
+          <div class="fw-semibold">{{ defense.chairperson.get_full_name }}</div>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Student Info -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-person me-2"></i>Student</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <img src="{{ proposal.student.get_avatar_url }}"
+               class="rounded-circle" width="48" height="48"
+               style="object-fit:cover">
+          <div>
+            <div class="fw-semibold">{{ proposal.student.get_full_name }}</div>
+            <small class="text-muted">{{ proposal.department.name|default:"—" }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Actions -->
+    {% if is_admin %}
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Admin Actions</h6></div>
+      <div class="card-body d-grid gap-2">
+        <a href="{% url 'defense:schedule_proposal_defense' proposal.pk %}"
+           class="btn btn-outline-secondary">
+          <i class="bi bi-pencil me-2"></i>Edit Schedule
+        </a>
+        {% if not defense.is_completed %}
+        <a href="{% url 'defense:record_proposal_result' defense.pk %}"
+           class="btn btn-primary">
+          <i class="bi bi-check-circle me-2"></i>Record Result
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

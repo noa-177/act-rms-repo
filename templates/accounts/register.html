@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Register — ACT Thesis Repository{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card-wrapper" style="max-width:700px">
+  <div class="auth-brand">
+    <div class="auth-brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+    <h1 class="auth-brand-name">ACT–CTRS</h1>
+    <p class="auth-brand-sub">Create Your Account</p>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <h2>New User Registration</h2>
+      <p class="text-muted">Account requires administrator approval before access is granted.</p>
+    </div>
+    <div class="auth-card-body">
+      <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        After registration, an administrator must approve your account. You will be notified by email.
+      </div>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% crispy form %}
+      </form>
+      <div class="auth-links mt-3">
+        Already have an account?
+        <a href="{% url 'accounts:login' %}">Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script src="/static/js/registration.js"></script>
+{% endblock %}
+
+{% endblock %}

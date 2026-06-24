@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Bookmarks — ACT Thesis Repository{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">My Bookmarks</li>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-bookmark-heart me-2"></i>My Bookmarks</h1>
+</div>
+
+{% if bookmarks %}
+<div class="row g-3">
+  {% for bm in bookmarks %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card thesis-card h-100">
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="badge bg-primary bg-opacity-10 text-primary small">{{ bm.thesis.department.code }}</span>
+          <span class="badge bg-secondary bg-opacity-10 text-secondary small">{{ bm.thesis.year }}</span>
+        </div>
+        <h6 class="fw-semibold mb-2">
+          <a href="{{ bm.thesis.get_absolute_url }}" class="text-decoration-none text-dark">
+            {{ bm.thesis.title|truncatechars:80 }}
+          </a>
+        </h6>
+        <p class="text-muted small flex-grow-1">{{ bm.thesis.abstract|truncatechars:100 }}</p>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <small class="text-muted">Saved {{ bm.created_at|timesince }} ago</small>
+          <form method="post" action="{% url 'repository:toggle_bookmark' bm.thesis.slug %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-bookmark-x"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="bi bi-bookmark display-1 text-muted"></i>
+  <h4 class="mt-3">No bookmarks yet</h4>
+  <p class="text-muted">Browse the repository and save thesis you want to read later.</p>
+  <a href="{% url 'repository:thesis_list' %}" class="btn btn-primary">Browse Thesis</a>
+</div>
+{% endif %}
+{% endblock %}

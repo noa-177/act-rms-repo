@@ -1,0 +1,397 @@
+{% extends "base.html" %}
+{% block title %}{{ proposal.title }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item active">{{ proposal.title|truncatechars:30 }}</li>
+{% endblock %}
+
+{% block content %}
+
+<!-- Workflow stage banner -->
+{% if proposal.is_with_advisor %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-hourglass-split fs-5"></i>
+  <div>
+    <strong>Awaiting Advisor Review</strong> —
+    {% if is_advisor %}
+      This proposal is assigned to you. Click "Review as Advisor" below to proceed.
+    {% else %}
+      Currently with {{ proposal.advisor.get_full_name|default:"an advisor" }} for review.
+    {% endif %}
+  </div>
+</div>
+{% elif proposal.status == 'advisor_approved' %}
+<div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-arrow-right-circle fs-5"></i>
+  <div><strong>Advisor Approved</strong> — Awaiting examiner assignment by admin.</div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+
+  <!-- Main Content -->
+  <div class="col-lg-8">
+
+    <!-- Header Card -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge bg-primary">{{ proposal.department.name|default:"No Department" }}</span>
+          <span class="badge
+            {% if proposal.status == 'approved' %}bg-success
+            {% elif proposal.status == 'under_review' %}bg-info text-dark
+            {% elif proposal.status == 'advisor_approved' %}bg-primary
+            {% elif proposal.status == 'submitted_to_advisor' %}bg-secondary
+            {% elif proposal.status == 'advisor_revision_required' or proposal.status == 'revision_required' %}bg-warning text-dark
+            {% elif proposal.status == 'rejected' %}bg-danger
+            {% else %}bg-secondary{% endif %}">
+            {{ proposal.get_status_display }}
+          </span>
+          <span class="badge bg-secondary">Version {{ proposal.latest_version_number }}</span>
+        </div>
+
+        <h2 class="h4 fw-bold mb-2">{{ proposal.title }}</h2>
+        <p class="text-muted small mb-3">
+          By <strong>{{ proposal.student.get_full_name }}</strong>
+          · Submitted {{ proposal.submitted_at|timesince }} ago
+          {% if proposal.advisor %}
+          · Advisor: <strong>{{ proposal.advisor.get_full_name }}</strong>
+          {% endif %}
+        </p>
+
+        {% if proposal.research_area %}
+        <div class="mb-2">
+          <strong class="small text-muted text-uppercase">Research Area</strong>
+          <div>{{ proposal.research_area }}</div>
+        </div>
+        {% endif %}
+
+        <div class="mb-2">
+          <strong class="small text-muted text-uppercase">Abstract</strong>
+          <p class="mt-1">{{ proposal.abstract }}</p>
+        </div>
+
+        {% if proposal.keyword_list %}
+        <div>
+          <strong class="small text-muted text-uppercase">Keywords</strong>
+          <div class="mt-1">
+            {% for kw in proposal.keyword_list %}
+            <span class="badge bg-primary bg-opacity-10 text-primary border me-1">{{ kw }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Plagiarism Report (visible to advisor/admin/student) -->
+    {% with plagiarism_report=proposal.proposal_plagiarism_report %}
+    {% if plagiarism_report %}
+    <div class="card mb-4 {% if plagiarism_report.is_flagged %}border-danger{% endif %}">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>Plagiarism Check Result</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <div class="display-6 fw-bold text-{{ plagiarism_report.score_color }}">
+            {{ plagiarism_report.similarity_score|floatformat:1 }}%
+          </div>
+          <div>
+            <span class="badge bg-{{ plagiarism_report.score_color }}">
+              {{ plagiarism_report.score_label }}
+            </span>
+            <div class="text-muted small mt-1">
+              Compared against {{ plagiarism_report.documents_compared }} documents
+              · {{ plagiarism_report.checked_at|timesince }} ago
+            </div>
+          </div>
+        </div>
+        <div class="progress mt-3" style="height:8px">
+          <div class="progress-bar bg-{{ plagiarism_report.score_color }}"
+               style="width:{{ plagiarism_report.similarity_score }}%"></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Advisor Reviews -->
+    {% if advisor_reviews %}
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between">
+        <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>Advisor Review History</h6>
+      </div>
+      <div class="card-body p-0">
+        {% for ar in advisor_reviews %}
+        <div class="p-4 {% if not forloop.last %}border-bottom{% endif %}">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <strong>{{ ar.advisor.get_full_name }}</strong>
+            <span class="badge {% if ar.decision == 'approved' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+              {{ ar.get_decision_display }}
+            </span>
+          </div>
+          <p class="small mb-1">{{ ar.comments }}</p>
+          <small class="text-muted">
+            {{ ar.reviewed_at|timesince }} ago
+            {% if ar.plagiarism_acknowledged %}· Plagiarism report reviewed{% endif %}
+          </small>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Examiner Reviews -->
+    {% if reviews %}
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between">
+        <h6 class="mb-0"><i class="bi bi-chat-left-text me-2"></i>Examiner Reviews</h6>
+        <span class="badge bg-secondary">{{ reviews.count }}</span>
+      </div>
+      <div class="card-body p-0">
+        {% for review in reviews %}
+        <div class="p-4 {% if not forloop.last %}border-bottom{% endif %}">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <strong>{{ review.examiner.get_full_name }}</strong>
+              <span class="badge ms-2
+                {% if review.recommendation == 'approved' %}bg-success
+                {% elif review.recommendation == 'minor_revision' %}bg-info text-dark
+                {% elif review.recommendation == 'major_revision' %}bg-warning text-dark
+                {% else %}bg-danger{% endif %}">
+                {{ review.get_recommendation_display }}
+              </span>
+              {% if review.score %}
+              <span class="badge bg-primary ms-1">Score: {{ review.score }}/100</span>
+              {% endif %}
+            </div>
+            <small class="text-muted">v{{ review.version.version_number }} · {{ review.submitted_at|timesince }} ago</small>
+          </div>
+
+          <p class="small mb-2"><strong>Summary:</strong> {{ review.summary_comments }}</p>
+
+          {% if review.strengths %}
+          <p class="small mb-2 text-success">
+            <i class="bi bi-check-circle me-1"></i><strong>Strengths:</strong> {{ review.strengths }}
+          </p>
+          {% endif %}
+
+          {% if review.weaknesses %}
+          <p class="small mb-2 text-warning">
+            <i class="bi bi-exclamation-circle me-1"></i><strong>Weaknesses:</strong> {{ review.weaknesses }}
+          </p>
+          {% endif %}
+
+          {% if review.required_corrections %}
+          <div class="alert alert-warning py-2 small">
+            <i class="bi bi-arrow-repeat me-1"></i>
+            <strong>Required Corrections:</strong><br>{{ review.required_corrections }}
+          </div>
+          {% endif %}
+
+          {% if is_examiner and review.examiner == user and not review.corrections_verified %}
+          {% if proposal.status == 'resubmitted' %}
+          <a href="{% url 'proposals:verify_corrections' review.pk %}"
+             class="btn btn-sm btn-outline-success mt-2">
+            <i class="bi bi-check-circle me-1"></i>Verify Corrections
+          </a>
+          {% endif %}
+          {% endif %}
+
+          {% if review.corrections_verified %}
+          <span class="badge bg-success mt-2">
+            <i class="bi bi-check-all me-1"></i>Corrections Verified
+          </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Comments -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-chat-dots me-2"></i>Comments & Discussion</h6>
+      </div>
+      <div class="card-body">
+        {% for comment in comments %}
+        <div class="comment-thread mb-3">
+          <div class="d-flex gap-2">
+            <img src="{{ comment.author.get_avatar_url }}"
+                 class="rounded-circle flex-shrink-0"
+                 width="36" height="36" style="object-fit:cover">
+            <div class="flex-grow-1">
+              <div class="bg-light rounded p-3">
+                <div class="d-flex justify-content-between mb-1">
+                  <strong class="small">{{ comment.author.get_full_name }}</strong>
+                  <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                </div>
+                {% if comment.is_private %}
+                <span class="badge bg-warning text-dark mb-1">Private</span>
+                {% endif %}
+                <p class="small mb-0">{{ comment.content }}</p>
+              </div>
+
+              {% for reply in comment.replies.all %}
+              <div class="d-flex gap-2 mt-2 ms-4">
+                <img src="{{ reply.author.get_avatar_url }}"
+                     class="rounded-circle flex-shrink-0"
+                     width="28" height="28" style="object-fit:cover">
+                <div class="bg-white border rounded p-2 flex-grow-1">
+                  <strong class="small">{{ reply.author.get_full_name }}</strong>
+                  <small class="text-muted ms-2">{{ reply.created_at|timesince }} ago</small>
+                  <p class="small mb-0 mt-1">{{ reply.content }}</p>
+                </div>
+              </div>
+              {% endfor %}
+
+              <button class="btn btn-xs btn-link text-muted mt-1"
+                      onclick="document.getElementById('reply-{{ comment.pk }}').classList.toggle('d-none')">
+                <i class="bi bi-reply me-1"></i>Reply
+              </button>
+              <div id="reply-{{ comment.pk }}" class="d-none ms-4 mt-2">
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="parent_id" value="{{ comment.pk }}">
+                  <textarea name="content" class="form-control form-control-sm mb-2"
+                            rows="2" placeholder="Write a reply..."></textarea>
+                  <button type="submit" name="post_comment" class="btn btn-sm btn-primary">
+                    Reply
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-muted small text-center py-2">No comments yet.</p>
+        {% endfor %}
+
+        <hr>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-2">
+            <textarea name="content" class="form-control" rows="3"
+                      placeholder="Add a comment..."></textarea>
+          </div>
+          {% if user.is_examiner or user.is_admin_role %}
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox"
+                   name="is_private" id="is_private">
+            <label class="form-check-label small" for="is_private">
+              Private (visible only to examiners & admin)
+            </label>
+          </div>
+          {% endif %}
+          <button type="submit" name="post_comment" class="btn btn-primary btn-sm">
+            <i class="bi bi-send me-1"></i>Post Comment
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Sidebar -->
+  <div class="col-lg-4">
+
+    <!-- Action Buttons -->
+    <div class="card mb-3">
+      <div class="card-header"><h6 class="mb-0">Actions</h6></div>
+      <div class="card-body d-grid gap-2">
+
+        <!-- Student actions -->
+        {% if is_student %}
+        {% if proposal.status == 'revision_required' or proposal.status == 'advisor_revision_required' %}
+        <a href="{% url 'proposals:resubmit' proposal.pk %}" class="btn btn-warning">
+          <i class="bi bi-arrow-repeat me-2"></i>Submit Revised Version
+        </a>
+        {% endif %}
+        <a href="{% url 'proposals:version_history' proposal.pk %}" class="btn btn-outline-secondary">
+          <i class="bi bi-clock-history me-2"></i>Version History
+        </a>
+        {% endif %}
+
+        <!-- Advisor review action -->
+        {% if is_advisor and proposal.is_with_advisor %}
+        <a href="{% url 'proposals:advisor_review' proposal.pk %}" class="btn btn-warning">
+          <i class="bi bi-clipboard-check me-2"></i>Review as Advisor
+        </a>
+        {% endif %}
+
+        <!-- Examiner actions -->
+        {% if is_examiner and my_assignment and not my_assignment.has_reviewed %}
+        <a href="{% url 'proposals:submit_review' proposal.pk %}" class="btn btn-primary">
+          <i class="bi bi-pencil-square me-2"></i>Submit Review
+        </a>
+        {% endif %}
+
+        <!-- Admin actions -->
+        {% if is_admin %}
+        {% if proposal.status == 'advisor_approved' %}
+        <a href="{% url 'proposals:assign_examiners' proposal.pk %}" class="btn btn-info text-white">
+          <i class="bi bi-person-plus me-2"></i>Assign Examiners
+        </a>
+        {% endif %}
+        <a href="{% url 'proposals:reassign_advisor' proposal.pk %}" class="btn btn-outline-secondary">
+          <i class="bi bi-person-gear me-2"></i>Reassign Advisor
+        </a>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <!-- Examiner Assignments -->
+    {% if is_admin or is_examiner %}
+    <div class="card mb-3">
+      <div class="card-header"><h6 class="mb-0">Assigned Examiners</h6></div>
+      <ul class="list-group list-group-flush">
+        {% for assignment in assignments %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="small fw-semibold">{{ assignment.examiner.get_full_name }}</div>
+            <small class="text-muted">{{ assignment.examiner.get_role_display }}</small>
+          </div>
+          {% if assignment.has_reviewed %}
+          <span class="badge bg-success">Reviewed</span>
+          {% else %}
+          <span class="badge bg-warning text-dark">Pending</span>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted small text-center py-3">
+          No examiners assigned yet.
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- Version List -->
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h6 class="mb-0">Versions</h6>
+        <a href="{% url 'proposals:version_history' proposal.pk %}"
+           class="btn btn-xs btn-outline-secondary">All</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for version in versions|slice:":5" %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <div>
+            <span class="badge {% if version.is_current %}bg-primary{% else %}bg-secondary{% endif %}">
+              v{{ version.version_number }}
+            </span>
+            <small class="ms-2 text-muted">{{ version.submitted_at|date:"M d, Y" }}</small>
+          </div>
+          <small class="text-muted">{{ version.file_size_mb }} MB</small>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted small text-center py-2">No files yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

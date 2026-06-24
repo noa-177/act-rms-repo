@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ACT Research System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    {% now "G" as hour %}
+    Good {% if hour < "12" %}Morning{% elif hour < "17" %}Afternoon{% else %}Evening{% endif %},
+    {{ request.user.first_name }}! 👋
+  </h1>
+  <p class="text-muted mb-0">Student · {% now "l, N j, Y" %}</p>
+</div>
+
+<!-- Upcoming Defense Alert -->
+{% if upcoming_prop_defense %}
+<div class="alert alert-primary d-flex align-items-center gap-3 mb-4">
+  <i class="bi bi-calendar-event fs-3"></i>
+  <div>
+    <strong>Upcoming Proposal Defense</strong><br>
+    <small>
+      {{ upcoming_prop_defense.defense_date|date:"M d, Y" }}
+      at {{ upcoming_prop_defense.defense_time|time:"H:i" }}
+      — Room {{ upcoming_prop_defense.room }}
+    </small>
+  </div>
+  <a href="{% url 'defense:proposal_defense_detail' upcoming_prop_defense.pk %}"
+     class="btn btn-sm btn-primary ms-auto">View Details</a>
+</div>
+{% endif %}
+
+{% if upcoming_final_defense %}
+<div class="alert alert-success d-flex align-items-center gap-3 mb-4">
+  <i class="bi bi-mortarboard fs-3"></i>
+  <div>
+    <strong>Upcoming Final Defense</strong><br>
+    <small>
+      {{ upcoming_final_defense.defense_date|date:"M d, Y" }}
+      at {{ upcoming_final_defense.defense_time|time:"H:i" }}
+      — Room {{ upcoming_final_defense.room }}
+    </small>
+  </div>
+  <a href="{% url 'defense:final_defense_detail' upcoming_final_defense.pk %}"
+     class="btn btn-sm btn-success ms-auto">View Details</a>
+</div>
+{% endif %}
+
+<!-- Progress Overview -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">
+        <i class="bi bi-graph-up me-2"></i>Research Progress
+      </h6>
+      <a href="{% url 'progress:my_progress' %}" class="btn btn-xs btn-outline-primary">
+        View All
+      </a>
+    </div>
+    <div class="progress mb-2" style="height:16px;border-radius:99px">
+      <div class="progress-bar bg-primary"
+           style="width:{{ percentage }}%;border-radius:99px">
+        {{ percentage }}%
+      </div>
+    </div>
+    <small class="text-muted">
+      {{ completed }} of {{ total }} milestones completed
+    </small>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+  <!-- My Proposals -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+          <i class="bi bi-file-earmark-text me-2"></i>My Proposals
+        </h6>
+        <div class="d-flex gap-2">
+          <a href="{% url 'proposals:submit' %}" class="btn btn-xs btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>New
+          </a>
+          <a href="{% url 'proposals:list' %}" class="btn btn-xs btn-outline-secondary">
+            All
+          </a>
+        </div>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for proposal in my_proposals %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <div>
+            <a href="{% url 'proposals:detail' proposal.pk %}"
+               class="text-decoration-none fw-semibold small">
+              {{ proposal.title|truncatechars:40 }}
+            </a>
+            <div>
+              <small class="text-muted">v{{ proposal.latest_version_number }}</small>
+            </div>
+          </div>
+          <span class="badge
+            {% if proposal.status == 'approved' %}bg-success
+            {% elif proposal.status == 'under_review' %}bg-info text-dark
+            {% elif proposal.status == 'revision_required' %}bg-warning text-dark
+            {% elif proposal.status == 'rejected' %}bg-danger
+            {% else %}bg-secondary{% endif %}">
+            {{ proposal.get_status_display }}
+          </span>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-center text-muted small py-4">
+          No proposals yet.
+          <a href="{% url 'proposals:submit' %}">Submit your first proposal</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Pending Milestones -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+          <i class="bi bi-list-check me-2"></i>Pending Milestones
+        </h6>
+        <a href="{% url 'progress:my_progress' %}" class="btn btn-xs btn-outline-primary">
+          All
+        </a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for ms in pending_milestones %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="small fw-semibold">
+              {{ ms.get_milestone_type_display }}
+            </div>
+            {% if ms.due_date %}
+            <small class="text-muted {% if ms.is_overdue %}text-danger{% endif %}">
+              Due: {{ ms.due_date|date:"M d, Y" }}
+              {% if ms.is_overdue %}<strong>(Overdue)</strong>{% endif %}
+            </small>
+            {% endif %}
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-{{ ms.status_color }}">
+              {{ ms.get_status_display }}
+            </span>
+            <a href="{% url 'progress:submit_milestone' ms.pk %}"
+               class="btn btn-xs btn-primary">
+              Submit
+            </a>
+          </div>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          No pending milestones. 🎉
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div class="row g-3">
+
+  <!-- My Thesis -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+          <i class="bi bi-journals me-2"></i>My Thesis
+        </h6>
+        <div class="d-flex gap-2">
+          <a href="{% url 'repository:thesis_upload' %}" class="btn btn-xs btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Upload
+          </a>
+          <a href="{% url 'repository:my_uploads' %}" class="btn btn-xs btn-outline-secondary">
+            All
+          </a>
+        </div>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for thesis in my_thesis %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <div>
+            <a href="{{ thesis.get_absolute_url }}"
+               class="text-decoration-none fw-semibold small">
+              {{ thesis.title|truncatechars:40 }}
+            </a>
+            <div>
+              {% if thesis.plagiarism_score is not None %}
+              <small class="text-muted">
+                Plagiarism:
+                <span class="text-{% if thesis.is_plagiarism_flagged %}danger{% else %}success{% endif %}">
+                  {{ thesis.plagiarism_score|floatformat:1 }}%
+                </span>
+              </small>
+              {% endif %}
+            </div>
+          </div>
+          <span class="badge
+            {% if thesis.status == 'approved' %}bg-success
+            {% elif thesis.status == 'pending' %}bg-warning text-dark
+            {% else %}bg-secondary{% endif %}">
+            {{ thesis.get_status_display }}
+          </span>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          No thesis uploaded.
+          <a href="{% url 'repository:thesis_upload' %}">Upload now</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Recent Notifications -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+          <i class="bi bi-bell me-2"></i>Recent Notifications
+        </h6>
+        <a href="{% url 'notifications:inbox' %}" class="btn btn-xs btn-outline-primary">
+          All
+        </a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for notif in notifications %}
+        <li class="list-group-item d-flex align-items-start gap-2 py-2 bg-primary bg-opacity-10">
+          <i class="bi {{ notif.icon }} flex-shrink-0 mt-1"></i>
+          <div class="flex-grow-1">
+            <div class="small fw-semibold">{{ notif.title }}</div>
+            <small class="text-muted">{{ notif.created_at|timesince }} ago</small>
+          </div>
+          <form method="post" action="{% url 'notifications:mark_read' notif.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-xs btn-outline-secondary">
+              <i class="bi bi-check"></i>
+            </button>
+          </form>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          No new notifications.
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

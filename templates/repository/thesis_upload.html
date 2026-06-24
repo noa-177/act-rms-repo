@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}{% if editing %}Edit{% else %}Upload{% endif %} Thesis — ACT Thesis Repository{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'repository:my_uploads' %}">My Uploads</a></li>
+<li class="breadcrumb-item active">{% if editing %}Edit{% else %}Upload{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-cloud-upload me-2"></i>
+    {% if editing %}Edit Thesis{% else %}Upload New Thesis{% endif %}
+  </h1>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    {% if not editing %}
+    <div class="alert alert-info mb-4">
+      <i class="bi bi-info-circle me-2"></i>
+      <strong>Note:</strong> Uploaded thesis will be reviewed before publication.
+      A plagiarism check will run automatically upon upload.
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% crispy form %}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

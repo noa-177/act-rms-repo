@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Advisor Review{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item active">Advisor Review</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-clipboard-check me-2"></i>Advisor Review</h1>
+  <p class="text-muted">{{ proposal.title }} — {{ proposal.student.get_full_name }}</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+
+    {% if plagiarism_report %}
+    <div class="card mb-4 {% if plagiarism_report.is_flagged %}border-danger{% endif %}">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>Plagiarism Check Result</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <div class="display-6 fw-bold text-{{ plagiarism_report.score_color }}">
+            {{ plagiarism_report.similarity_score|floatformat:1 }}%
+          </div>
+          <div>
+            <span class="badge bg-{{ plagiarism_report.score_color }}">
+              {{ plagiarism_report.score_label }}
+            </span>
+            <div class="text-muted small mt-1">
+              Compared against {{ plagiarism_report.documents_compared }} documents
+            </div>
+          </div>
+        </div>
+        {% if plagiarism_report.is_flagged %}
+        <div class="alert alert-danger mt-3 mb-0">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          High similarity detected — please review carefully before approving.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+      <i class="bi bi-hourglass-split me-2"></i>Plagiarism check still processing...
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Proposal Document</h6></div>
+      <div class="card-body">
+        <p><strong>Title:</strong> {{ proposal.title }}</p>
+        <p><strong>Abstract:</strong> {{ proposal.abstract }}</p>
+        <p><strong>Version:</strong> v{{ version.version_number }}</p>
+        <a href="{% url 'repository:thesis_list' %}" class="text-muted small">
+          (File preview not embedded here — download from version history)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Your Decision</h6></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="form-check mb-3 p-2 bg-light rounded">
+            <input class="form-check-input" type="checkbox"
+                   name="plagiarism_acknowledged" id="ack" required>
+            <label class="form-check-label small" for="ack">
+              I have reviewed the plagiarism report
+            </label>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Comments for Student</label>
+            <textarea name="comments" class="form-control" rows="5"
+                      placeholder="Feedback, required corrections, or approval notes..."></textarea>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" name="decision" value="approved"
+                    class="btn btn-success flex-fill">
+              <i class="bi bi-check-circle me-1"></i>Approve & Forward
+            </button>
+            <button type="submit" name="decision" value="revision_required"
+                    class="btn btn-warning flex-fill">
+              <i class="bi bi-arrow-repeat me-1"></i>Request Revision
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

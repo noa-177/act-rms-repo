@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Manage Deadlines — ACT Research System{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Deadlines</li>{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <h1 class="page-title"><i class="bi bi-calendar-event me-2"></i>Manage Deadlines</h1>
+  <a href="{% url 'deadlines:create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-2"></i>New Deadline
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Title</th>
+            <th>Department</th>
+            <th>Type</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Active</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in deadlines %}
+          <tr>
+            <td><strong class="small">{{ d.title }}</strong></td>
+            <td><small>{{ d.department.name }}</small></td>
+            <td><span class="badge bg-secondary">{{ d.get_deadline_type_display }}</span></td>
+            <td><small>{{ d.due_date|date:"M d, Y H:i" }}</small></td>
+            <td><span class="badge bg-{{ d.status_color }}">{{ d.status_label }}</span></td>
+            <td>
+              {% if d.is_active %}
+              <span class="badge bg-success">Active</span>
+              {% else %}
+              <span class="badge bg-secondary">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{% url 'deadlines:submission_list' d.pk %}" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-people"></i> Submissions
+                </a>
+                <a href="{% url 'deadlines:edit' d.pk %}" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <a href="{% url 'deadlines:delete' d.pk %}" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-trash"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-5">No deadlines created yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

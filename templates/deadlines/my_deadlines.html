@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Deadlines — ACT Research System{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Deadlines</li>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-calendar-event me-2"></i>
+    {% if is_student %}My Deadlines{% else %}Active Deadlines{% endif %}
+  </h1>
+</div>
+
+<div class="row g-3">
+  {% for row in rows %}
+  <div class="col-md-6">
+    <div class="card h-100 border-{{ row.deadline.status_color }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="badge bg-secondary">{{ row.deadline.get_deadline_type_display }}</span>
+          <span class="badge bg-{{ row.deadline.status_color }}">{{ row.deadline.status_label }}</span>
+        </div>
+        <h6 class="fw-bold">{{ row.deadline.title }}</h6>
+        {% if row.deadline.description %}
+        <p class="small text-muted">{{ row.deadline.description }}</p>
+        {% endif %}
+        <p class="small mb-2">
+          <i class="bi bi-calendar3 me-1"></i>
+          Due: {{ row.deadline.due_date|date:"M d, Y H:i" }}
+        </p>
+
+        {% if row.submission %}
+        <hr>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small text-muted">Your status:</span>
+          <span class="badge bg-{{ row.submission.status_color }}">
+            {{ row.submission.get_status_display }}
+          </span>
+        </div>
+        {% if row.submission.extended_date %}
+        <small class="text-info d-block mt-1">
+          <i class="bi bi-clock-history me-1"></i>
+          Your extended deadline: {{ row.submission.extended_date|date:"M d, Y H:i" }}
+        </small>
+        {% endif %}
+        {% if row.submission.admin_notes %}
+        <small class="text-muted d-block mt-1">Note: {{ row.submission.admin_notes }}</small>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-center text-muted py-5">
+    <i class="bi bi-calendar-check display-1"></i>
+    <h5 class="mt-3">No active deadlines right now.</h5>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

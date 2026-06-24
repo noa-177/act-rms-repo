@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Examiner Dashboard — ACT Research System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    {% now "G" as hour %}
+    Good {% if hour < "12" %}Morning{% elif hour < "17" %}Afternoon{% else %}Evening{% endif %},
+    {{ request.user.first_name }}! 👋
+  </h1>
+  <p class="text-muted mb-0">{{ request.user.get_role_display }} · {% now "l, N j, Y" %}</p>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4">
+    <div class="card stat-card text-center p-3">
+      <div class="stat-icon bg-primary bg-opacity-10 text-primary mx-auto">
+        <i class="bi bi-file-earmark-text fs-4"></i>
+      </div>
+      <div class="stat-value">{{ total_assigned }}</div>
+      <div class="stat-label">Total Assigned</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card stat-card text-center p-3 {% if pending_count > 0 %}border-warning{% endif %}">
+      <div class="stat-icon bg-warning bg-opacity-10 text-warning mx-auto">
+        <i class="bi bi-hourglass-split fs-4"></i>
+      </div>
+      <div class="stat-value">{{ pending_count }}</div>
+      <div class="stat-label">Pending Reviews</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card stat-card text-center p-3">
+      <div class="stat-icon bg-success bg-opacity-10 text-success mx-auto">
+        <i class="bi bi-check-circle fs-4"></i>
+      </div>
+      <div class="stat-value">{{ total_reviewed }}</div>
+      <div class="stat-label">Reviewed</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+  <!-- Pending Proposal Reviews -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-hourglass-split me-2 text-warning"></i>Proposals Awaiting Review
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for assignment in pending_reviews %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <a href="{% url 'proposals:detail' assignment.proposal.pk %}"
+               class="text-decoration-none fw-semibold small">
+              {{ assignment.proposal.title|truncatechars:45 }}
+            </a>
+            <div>
+              <small class="text-muted">
+                {{ assignment.proposal.student.get_full_name }}
+                {% if assignment.deadline %}
+                · Due {{ assignment.deadline|date:"M d" }}
+                {% endif %}
+              </small>
+            </div>
+          </div>
+          <a href="{% url 'proposals:submit_review' assignment.proposal.pk %}"
+             class="btn btn-xs btn-primary">
+            Review
+          </a>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          No pending proposal reviews. 🎉
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Pending Corrections -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-arrow-repeat me-2 text-info"></i>Corrections to Approve
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for correction in pending_corrections %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="small fw-semibold">
+              {{ correction.final_defense.thesis.title|truncatechars:40 }}
+            </div>
+            <small class="text-muted">
+              Submitted {{ correction.submitted_at|timesince }} ago
+            </small>
+          </div>
+          <a href="{% url 'defense:final_defense_detail' correction.final_defense.pk %}"
+             class="btn btn-xs btn-success">
+            Approve
+          </a>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-4">
+          No corrections pending.
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- Assigned Defenses -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-camera-video me-2"></i>Proposal Defenses
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for defense in my_prop_defenses %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <div>
+            <div class="small fw-semibold">
+              {{ defense.proposal.title|truncatechars:40 }}
+            </div>
+            <small class="text-muted">
+              {{ defense.defense_date|date:"M d, Y" }}
+              at {{ defense.defense_time|time:"H:i" }}
+              · {{ defense.room }}
+            </small>
+          </div>
+          <span class="badge bg-{{ defense.result_color }}">
+            {{ defense.get_result_display }}
+          </span>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-3">
+          No defenses assigned.
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-mortarboard me-2"></i>Final Defenses
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for defense in my_final_defenses %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <div>
+            <div class="small fw-semibold">
+              {{ defense.thesis.title|truncatechars:40 }}
+            </div>
+            <small class="text-muted">
+              {{ defense.defense_date|date:"M d, Y" }}
+              at {{ defense.defense_time|time:"H:i" }}
+            </small>
+          </div>
+          <span class="badge bg-{{ defense.result_color }}">
+            {{ defense.get_result_display }}
+          </span>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted text-center small py-3">
+          No final defenses assigned.
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

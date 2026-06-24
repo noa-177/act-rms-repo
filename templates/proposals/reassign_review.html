@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Reassign Advisor{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-person-gear me-2"></i>Reassign Advisor</h1>
+  <p class="text-muted">{{ proposal.title }} — currently: {{ proposal.advisor.get_full_name|default:"None" }}</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <label class="form-label fw-semibold">Select New Advisor</label>
+          <div class="list-group mb-3">
+            {% for data in advisor_data %}
+            <label class="list-group-item d-flex justify-content-between align-items-center">
+              <div>
+                <input type="radio" name="advisor" value="{{ data.advisor.pk }}" class="form-check-input me-2">
+                {{ data.advisor.get_full_name }}
+              </div>
+              <span class="badge bg-{% if data.active_projects >= 8 %}danger{% else %}secondary{% endif %}">
+                {{ data.active_projects }} active
+              </span>
+            </label>
+            {% empty %}
+            <p class="text-muted">No advisors available in this department.</p>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Reassign Advisor</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

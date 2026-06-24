@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Notification Preferences{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'notifications:inbox' %}">Notifications</a></li>
+<li class="breadcrumb-item active">Preferences</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-gear me-2"></i>Notification Preferences</h1>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <form method="post">
+      {% csrf_token %}
+      <div class="card mb-4">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-envelope me-2"></i>Email Notifications</h6>
+        </div>
+        <div class="card-body">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="email_proposals" id="email_proposals" {% if prefs.email_proposals %}checked{% endif %}>
+            <label class="form-check-label" for="email_proposals">Proposal updates</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="email_defenses" id="email_defenses" {% if prefs.email_defenses %}checked{% endif %}>
+            <label class="form-check-label" for="email_defenses">Defense schedules & results</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="email_advisors" id="email_advisors" {% if prefs.email_advisors %}checked{% endif %}>
+            <label class="form-check-label" for="email_advisors">Advisor comments & assignments</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="email_plagiarism" id="email_plagiarism" {% if prefs.email_plagiarism %}checked{% endif %}>
+            <label class="form-check-label" for="email_plagiarism">Plagiarism check results</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="email_reminders" id="email_reminders" {% if prefs.email_reminders %}checked{% endif %}>
+            <label class="form-check-label" for="email_reminders">Deadline reminders (7, 3, 1 day)</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="email_general" id="email_general" {% if prefs.email_general %}checked{% endif %}>
+            <label class="form-check-label" for="email_general">General announcements</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header">
+          <h6 class="mb-0"><i class="bi bi-bell me-2"></i>In-System Notifications</h6>
+        </div>
+        <div class="card-body">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="system_proposals" id="system_proposals" {% if prefs.system_proposals %}checked{% endif %}>
+            <label class="form-check-label" for="system_proposals">Proposal updates</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="system_defenses" id="system_defenses" {% if prefs.system_defenses %}checked{% endif %}>
+            <label class="form-check-label" for="system_defenses">Defense schedules & results</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="system_advisors" id="system_advisors" {% if prefs.system_advisors %}checked{% endif %}>
+            <label class="form-check-label" for="system_advisors">Advisor comments</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="system_plagiarism" id="system_plagiarism" {% if prefs.system_plagiarism %}checked{% endif %}>
+            <label class="form-check-label" for="system_plagiarism">Plagiarism results</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="system_reminders" id="system_reminders" {% if prefs.system_reminders %}checked{% endif %}>
+            <label class="form-check-label" for="system_reminders">Deadline reminders</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" name="system_general" id="system_general" {% if prefs.system_general %}checked{% endif %}>
+            <label class="form-check-label" for="system_general">General announcements</label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100">
+        <i class="bi bi-save me-2"></i>Save Preferences
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

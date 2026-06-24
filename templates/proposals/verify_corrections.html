@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Verify Corrections — ACT Research System{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+  <a href="{% url 'proposals:list' %}">Proposals</a>
+</li>
+<li class="breadcrumb-item">
+  <a href="{% url 'proposals:detail' proposal.pk %}">
+    {{ proposal.title|truncatechars:30 }}
+  </a>
+</li>
+<li class="breadcrumb-item active">Verify Corrections</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-check-circle me-2"></i>Verify Student Corrections
+  </h1>
+  <p class="text-muted">{{ proposal.title }}</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+
+    <!-- Original Review Summary -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-clipboard-text me-2"></i>Your Original Review
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="text-muted small fw-semibold text-uppercase">Recommendation</div>
+            <span class="badge fs-6
+              {% if review.recommendation == 'approved' %}bg-success
+              {% elif review.recommendation == 'minor_revision' %}bg-info text-dark
+              {% elif review.recommendation == 'major_revision' %}bg-warning text-dark
+              {% else %}bg-danger{% endif %}">
+              {{ review.get_recommendation_display }}
+            </span>
+          </div>
+          {% if review.score %}
+          <div class="col-md-6">
+            <div class="text-muted small fw-semibold text-uppercase">Score</div>
+            <div class="fw-bold fs-5">{{ review.score }}/100</div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if review.required_corrections %}
+        <div class="mt-3">
+          <div class="text-muted small fw-semibold text-uppercase mb-1">
+            Required Corrections
+          </div>
+          <div class="alert alert-warning py-2 small mb-0">
+            {{ review.required_corrections }}
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="mt-3">
+          <div class="text-muted small fw-semibold text-uppercase mb-1">
+            Summary Comments
+          </div>
+          <p class="small mb-0">{{ review.summary_comments }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current Version Info -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-file-earmark me-2"></i>
+          Student Resubmission — Version {{ proposal.latest_version_number }}
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Current Version</span>
+          <span class="badge bg-primary">v{{ proposal.latest_version_number }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Submitted</span>
+          <span>{{ proposal.current_version.submitted_at|date:"M d, Y H:i" }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">File Size</span>
+          <span>{{ proposal.current_version.file_size_mb }} MB</span>
+        </li>
+        {% if proposal.current_version.change_summary %}
+        <li class="list-group-item small">
+          <div class="text-muted fw-semibold mb-1">Student's Change Summary</div>
+          <div>{{ proposal.current_version.change_summary }}</div>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Verification Form -->
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-clipboard-check me-2"></i>Your Verification Decision
+        </h6>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="alert alert-info mb-4">
+            <i class="bi bi-info-circle me-2"></i>
+            Please review the resubmitted proposal carefully and confirm whether
+            the student has addressed all required corrections.
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Verification Notes</label>
+            <textarea name="verification_notes" class="form-control" rows="4"
+                      placeholder="Describe what was corrected, what still needs work, or any additional feedback..."></textarea>
+          </div>
+
+          <div class="form-check form-switch mb-4 p-3 bg-light rounded">
+            <input class="form-check-input" type="checkbox"
+                   name="corrections_verified" id="corrections_verified"
+                   style="width:2.5em;height:1.5em">
+            <label class="form-check-label ms-2 fw-semibold" for="corrections_verified">
+              I confirm that all required corrections have been addressed satisfactorily
+            </label>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success flex-fill">
+              <i class="bi bi-check-circle me-2"></i>Submit Verification
+            </button>
+            <a href="{% url 'proposals:detail' proposal.pk %}"
+               class="btn btn-outline-secondary flex-fill">
+              <i class="bi bi-arrow-left me-2"></i>Back to Proposal
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Side Info -->
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-people me-2"></i>All Examiner Reviews
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for r in proposal.reviews.all %}
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <div>
+            <div class="small fw-semibold">{{ r.examiner.get_full_name }}</div>
+            <small class="text-muted">v{{ r.version.version_number }}</small>
+          </div>
+          <div class="text-end">
+            <span class="badge
+              {% if r.recommendation == 'approved' %}bg-success
+              {% elif r.recommendation == 'minor_revision' %}bg-info text-dark
+              {% elif r.recommendation == 'major_revision' %}bg-warning text-dark
+              {% else %}bg-danger{% endif %}">
+              {{ r.get_recommendation_display }}
+            </span>
+            {% if r.corrections_verified %}
+            <div class="mt-1">
+              <span class="badge bg-success">
+                <i class="bi bi-check-all"></i> Verified
+              </span>
+            </div>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-clock-history me-2"></i>Version History
+        </h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for version in proposal.versions.all %}
+        <li class="list-group-item d-flex justify-content-between py-2">
+          <div>
+            <span class="badge {% if version.is_current %}bg-primary{% else %}bg-secondary{% endif %}">
+              v{{ version.version_number }}
+            </span>
+            {% if version.is_current %}
+            <span class="badge bg-success ms-1">Current</span>
+            {% endif %}
+          </div>
+          <small class="text-muted">
+            {{ version.submitted_at|date:"M d, Y" }}
+          </small>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

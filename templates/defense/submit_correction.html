@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Submit Corrected Thesis{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'defense:defense_list' %}">Defenses</a></li>
+<li class="breadcrumb-item active">Submit Correction</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-upload me-2"></i>Submit Corrected Thesis
+  </h1>
+  <p class="text-muted">{{ defense.thesis.title }}</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    {% if defense.corrections_required %}
+    <div class="alert alert-warning mb-4">
+      <h6 class="fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Required Corrections</h6>
+      <p class="mb-0">{{ defense.corrections_required }}</p>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Corrected Thesis File <span class="text-danger">*</span>
+            </label>
+            {{ form.file }}
+            <div class="form-text">PDF or DOCX — Maximum 50 MB</div>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">
+              Summary of Corrections Made <span class="text-danger">*</span>
+            </label>
+            {{ form.change_summary }}
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="bi bi-send me-2"></i>Submit for Final Review
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

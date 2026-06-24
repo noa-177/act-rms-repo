@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Submit Proposal — ACT Research System{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item">
+  <a href="{% url 'proposals:list' %}">Proposals</a>
+</li>
+<li class="breadcrumb-item active">Submit New Proposal</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-file-earmark-plus me-2"></i>Submit Research Proposal
+  </h1>
+</div>
+
+<div class="alert alert-info">
+  <i class="bi bi-info-circle me-2"></i>
+  <strong>How it works:</strong>
+  After submission an administrator will assign examiners to review your proposal.
+  You will be notified at every step of the review process.
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+
+    {% if detail_form.errors or file_form.errors %}
+    <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        <strong>Please fix the following errors:</strong>
+        <ul class="mb-0 mt-2">
+            {% for field in detail_form %}
+                {% for error in field.errors %}
+                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                {% endfor %}
+            {% endfor %}
+            {% for field in file_form %}
+                {% for error in field.errors %}
+                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                {% endfor %}
+            {% endfor %}
+            {% for error in detail_form.non_field_errors %}
+            <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+          
+          <!-- Proposal Details Section -->
+          <h5 class="text-primary mb-3">
+            <i class="bi bi-file-text me-2"></i>Proposal Details
+          </h5>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+            {{ detail_form.title }}
+            {% if detail_form.title.errors %}
+            <div class="text-danger small mt-1">{{ detail_form.title.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Abstract <span class="text-danger">*</span></label>
+            {{ detail_form.abstract }}
+            {% if detail_form.abstract.errors %}
+            <div class="text-danger small mt-1">{{ detail_form.abstract.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Research Area</label>
+              {{ detail_form.research_area }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Department</label>
+              {{ detail_form.department }}
+              {% if detail_form.department.errors %}
+              <div class="text-danger small mt-1">{{ detail_form.department.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Keywords</label>
+            {{ detail_form.keywords }}
+            <div class="form-text">Separate with commas e.g. machine learning, data mining</div>
+          </div>
+
+          <hr class="my-4">
+
+          <!-- File Upload Section -->
+<hr class="my-4">
+<h5 class="text-primary mb-3">
+  <i class="bi bi-upload me-2"></i>Upload Proposal File
+</h5>
+
+<div class="mb-3">
+  <label class="form-label fw-semibold">
+    Proposal File <span class="text-danger">*</span>
+  </label>
+  <input type="file"
+         name="file"
+         class="form-control {% if file_form.file.errors %}is-invalid{% endif %}"
+         accept=".pdf,.docx"
+         required>
+  {% if file_form.file.errors %}
+  <div class="invalid-feedback">
+    {{ file_form.file.errors.0 }}
+  </div>
+  {% endif %}
+  <div class="form-text">
+    <i class="bi bi-info-circle me-1"></i>
+    Accepted: PDF or DOCX — Maximum size: 50 MB
+  </div>
+</div>
+<div class="d-flex justify-content-end mt-4">
+  <button type="submit" class="btn btn-primary btn-lg">
+    <i class="bi bi-send me-2"></i>Submit Proposal
+  </button>
+</div>
+<div class="mb-4">
+  <label class="form-label fw-semibold">Change Summary</label>
+  <textarea name="change_summary"
+            class="form-control"
+            rows="3"
+            placeholder="Optional for first submission. Describe what is in this version.">
+  </textarea>
+</div>
+
+  <!-- Info Sidebar -->
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-diagram-3 me-2"></i>Submission Process
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex gap-3 mb-3">
+          <div class="step-number bg-primary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:32px;height:32px;font-size:0.8rem;font-weight:bold">1</div>
+          <div>
+            <div class="fw-semibold small">Submit Proposal</div>
+            <div class="text-muted small">Fill details and upload your file</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <div class="step-number bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:32px;height:32px;font-size:0.8rem;font-weight:bold">2</div>
+          <div>
+            <div class="fw-semibold small">Examiner Assignment</div>
+            <div class="text-muted small">Admin assigns examiners to review</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <div class="step-number bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:32px;height:32px;font-size:0.8rem;font-weight:bold">3</div>
+          <div>
+            <div class="fw-semibold small">Review & Feedback</div>
+            <div class="text-muted small">Examiners review and provide comments</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+          <div class="step-number bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:32px;height:32px;font-size:0.8rem;font-weight:bold">4</div>
+          <div>
+            <div class="fw-semibold small">Revision (if needed)</div>
+            <div class="text-muted small">Address feedback and resubmit</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3">
+          <div class="step-number bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+               style="width:32px;height:32px;font-size:0.8rem;font-weight:bold">5</div>
+          <div>
+            <div class="fw-semibold small">Approval</div>
+            <div class="text-muted small">Proposal approved by all examiners</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-question-circle me-2"></i>Requirements</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item small">
+          <i class="bi bi-check-circle text-success me-2"></i>
+          Clear and descriptive title
+        </li>
+        <li class="list-group-item small">
+          <i class="bi bi-check-circle text-success me-2"></i>
+          Abstract of 250–500 words
+        </li>
+        <li class="list-group-item small">
+          <i class="bi bi-check-circle text-success me-2"></i>
+          File in PDF or DOCX format
+        </li>
+        <li class="list-group-item small">
+          <i class="bi bi-check-circle text-success me-2"></i>
+          File size under 50 MB
+        </li>
+        <li class="list-group-item small">
+          <i class="bi bi-check-circle text-success me-2"></i>
+          Relevant keywords listed
+        </li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

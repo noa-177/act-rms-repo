@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit{% else %}New{% endif %} Deadline{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'deadlines:list' %}">Deadlines</a></li>
+<li class="breadcrumb-item active">{% if editing %}Edit{% else %}New{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-calendar-plus me-2"></i>
+    {% if editing %}Edit Deadline{% else %}Create New Deadline{% endif %}
+  </h1>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
+              {{ form.department }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Deadline Type <span class="text-danger">*</span></label>
+              {{ form.deadline_type }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+            {{ form.title }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description</label>
+            {{ form.description }}
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-7">
+              <label class="form-label fw-semibold">Due Date & Time <span class="text-danger">*</span></label>
+              {{ form.due_date }}
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Academic Year</label>
+              {{ form.academic_year }}
+            </div>
+          </div>
+          <div class="form-check form-switch mb-4">
+            {{ form.is_active }}
+            <label class="form-check-label" for="id_is_active">Active</label>
+          </div>
+          {% for field in form %}
+          {% if field.errors %}
+          <div class="text-danger small mb-2">{{ field.label }}: {{ field.errors.0 }}</div>
+          {% endif %}
+          {% endfor %}
+          <button type="submit" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-save me-2"></i>Save Deadline
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

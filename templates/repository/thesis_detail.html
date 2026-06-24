@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}{{ thesis.title }} — ACT Thesis Repository{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'repository:thesis_list' %}">Browse</a></li>
+<li class="breadcrumb-item active">{{ thesis.title|truncatechars:40 }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Main Content -->
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-body">
+        <!-- Status & Badges -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge bg-primary">{{ thesis.department.name }}</span>
+          <span class="badge bg-secondary">{{ thesis.year }}</span>
+          {% if thesis.category %}
+          <span class="badge bg-info text-dark">{{ thesis.category.name }}</span>
+          {% endif %}
+          <span class="badge {% if thesis.status == 'approved' %}bg-success{% elif thesis.status == 'pending' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+            {{ thesis.get_status_display }}
+          </span>
+        </div>
+
+        <h1 class="h3 fw-bold mb-3">{{ thesis.title }}</h1>
+
+        <!-- Authors -->
+        <div class="mb-3">
+          <strong class="small text-muted text-uppercase">Authors</strong>
+          <div>
+            {% for author in thesis.authors.all %}
+            <span class="badge bg-light text-dark border me-1">
+              <i class="bi bi-person me-1"></i>{{ author.get_full_name }}
+            </span>
+            {% empty %}
+            <span class="text-muted small">Unknown</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if thesis.adviser %}
+        <div class="mb-3">
+          <strong class="small text-muted text-uppercase">Adviser</strong>
+          <div><span class="badge bg-light text-dark border">{{ thesis.adviser.get_full_name }}</span></div>
+        </div>
+        {% endif %}
+
+        <!-- Abstract -->
+        <div class="mb-3">
+          <strong class="small text-muted text-uppercase">Abstract</strong>
+          <p class="mt-1">{{ thesis.abstract }}</p>
+        </div>
+
+        <!-- Keywords -->
+        {% if thesis.keywords.all %}
+        <div class="mb-3">
+          <strong class="small text-muted text-uppercase">Keywords</strong>
+          <div class="mt-1">
+            {% for kw in thesis.keywords.all %}
+            <a href="{% url 'repository:thesis_list' %}?q={{ kw.name }}"
+               class="badge bg-primary bg-opacity-10 text-primary border text-decoration-none me-1">
+              {{ kw.name }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Metadata Row -->
+        <div class="row g-3 mt-2">
+          <div class="col-6 col-md-3 text-center">
+            <div class="fw-bold text-primary">{{ thesis.page_count|default:"—" }}</div>
+            <small class="text-muted">Pages</small>
+          </div>
+          <div class="col-6 col-md-3 text-center">
+            <div class="fw-bold text-primary">{{ thesis.file_size_mb }} MB</div>
+            <small class="text-muted">File Size</small>
+          </div>
+          <div class="col-6 col-md-3 text-center">
+            <div class="fw-bold text-primary">{{ thesis.view_count }}</div>
+            <small class="text-muted">Views</small>
+          </div>
+          <div class="col-6 col-md-3 text-center">
+            <div class="fw-bold text-primary">{{ thesis.file_type|upper }}</div>
+            <small class="text-muted">Format</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Citations -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-quote me-2"></i>Citation Generator</h6>
+      </div>
+      <div class="card-body">
+        <ul class="nav nav-tabs mb-3" id="citationTabs">
+          {% for style, text in citations.items %}
+          <li class="nav-item">
+            <button class="nav-link {% if forloop.first %}active{% endif %}"
+                    data-bs-toggle="tab"
+                    data-bs-target="#cite-{{ forloop.counter }}">
+              {{ style }}
+            </button>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="tab-content">
+          {% for style, text in citations.items %}
+          <div class="tab-pane fade {% if forloop.first %}show active{% endif %}"
+               id="cite-{{ forloop.counter }}">
+            <div class="bg-light rounded p-3 small font-monospace position-relative">
+              {{ text }}
+              <button class="btn btn-xs btn-outline-secondary position-absolute top-0 end-0 m-2"
+                      onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent)">
+                <i class="bi bi-clipboard"></i>
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Plagiarism Summary (admin/coordinator/uploader only) -->
+    {% if plagiarism_report and user.can_approve or plagiarism_report and thesis.uploaded_by == user %}
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>Plagiarism Check Result</h6>
+        <a href="{% url 'plagiarism:report_detail' plagiarism_report.pk %}" class="btn btn-sm btn-outline-secondary">
+          Full Report
+        </a>
+      </div>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <div class="display-6 fw-bold text-{{ plagiarism_report.score_color }}">
+            {{ plagiarism_report.similarity_score|floatformat:1 }}%
+          </div>
+          <div>
+            <span class="badge bg-{{ plagiarism_report.score_color }}">
+              {{ plagiarism_report.score_label }}
+            </span>
+            <div class="text-muted small mt-1">
+              Compared against {{ plagiarism_report.documents_compared }} documents
+              · {{ plagiarism_report.checked_at|timesince }} ago
+            </div>
+          </div>
+        </div>
+        <div class="progress mt-3" style="height:8px">
+          <div class="progress-bar bg-{{ plagiarism_report.score_color }}"
+               style="width:{{ plagiarism_report.similarity_score }}%"></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Sidebar Actions -->
+  <div class="col-lg-4">
+
+    <!-- Action Buttons -->
+    <div class="card mb-3">
+      <div class="card-body d-grid gap-2">
+        {% if thesis.status == 'approved' %}
+        <a href="{{ thesis.get_viewer_url }}" class="btn btn-primary btn-lg">
+          <i class="bi bi-book-fill me-2"></i>Read Online
+        </a>
+        {% endif %}
+
+        <!-- Bookmark -->
+        <form method="post" action="{% url 'repository:toggle_bookmark' thesis.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="btn {% if is_bookmarked %}btn-warning{% else %}btn-outline-secondary{% endif %} w-100">
+            <i class="bi bi-bookmark{% if is_bookmarked %}-fill{% endif %} me-2"></i>
+            {% if is_bookmarked %}Bookmarked{% else %}Add Bookmark{% endif %}
+          </button>
+        </form>
+
+        <!-- Admin Actions -->
+        {% if user.can_approve and thesis.status == 'pending' %}
+        <hr>
+        <p class="text-muted small mb-2">Review Actions:</p>
+        <form method="post" action="{% url 'repository:approve_thesis' thesis.slug %}">
+          {% csrf_token %}
+          <textarea name="review_notes" class="form-control mb-2" rows="2"
+                    placeholder="Review notes (optional)"></textarea>
+          <div class="d-flex gap-2">
+            <button type="submit" name="action" value="approve" class="btn btn-success flex-fill">
+              <i class="bi bi-check-lg me-1"></i>Approve
+            </button>
+            <button type="submit" name="action" value="reject" class="btn btn-danger flex-fill">
+              <i class="bi bi-x-lg me-1"></i>Reject
+            </button>
+          </div>
+        </form>
+        {% endif %}
+
+        {% if user.can_approve %}
+        <form method="post" action="{% url 'plagiarism:recheck' thesis.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-info w-100">
+            <i class="bi bi-shield-check me-2"></i>Re-run Plagiarism Check
+          </button>
+        </form>
+        {% endif %}
+
+        {% if thesis.uploaded_by == user or user.can_approve %}
+        <a href="{% url 'repository:thesis_edit' thesis.slug %}" class="btn btn-outline-secondary">
+          <i class="bi bi-pencil me-2"></i>Edit Thesis
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="card mb-3">
+      <div class="card-header"><h6 class="mb-0">Details</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Uploaded by</span>
+          <span>{{ thesis.uploaded_by.get_full_name|default:"Unknown" }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Upload Date</span>
+          <span>{{ thesis.created_at|date:"M d, Y" }}</span>
+        </li>
+        {% if thesis.approved_at %}
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Approved</span>
+          <span>{{ thesis.approved_at|date:"M d, Y" }}</span>
+        </li>
+        {% endif %}
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Department</span>
+          <span>{{ thesis.department.name }}</span>
+        </li>
+        {% if thesis.course %}
+        <li class="list-group-item d-flex justify-content-between small">
+          <span class="text-muted">Course</span>
+          <span>{{ thesis.course.name }}</span>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <!-- Related -->
+    {% if related %}
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Related Thesis</h6></div>
+      <ul class="list-group list-group-flush">
+        {% for r in related %}
+        <li class="list-group-item py-2">
+          <a href="{{ r.get_absolute_url }}" class="text-decoration-none small fw-semibold d-block">
+            {{ r.title|truncatechars:55 }}
+          </a>
+          <small class="text-muted">{{ r.year }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

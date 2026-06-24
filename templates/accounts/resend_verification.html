@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Resend Verification — ACT Research System{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card-wrapper">
+
+  <div class="auth-brand">
+    <div class="auth-brand-icon">
+      <i class="bi bi-envelope-arrow-up-fill"></i>
+    </div>
+    <h1 class="auth-brand-name">ACT–RMS</h1>
+    <p class="auth-brand-sub">Resend Verification Email</p>
+  </div>
+
+  {% if messages %}
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show mb-3">
+    <i class="bi bi-info-circle me-2"></i>
+    {{ message|safe }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <div class="auth-card">
+    <div class="auth-card-header">
+      <h2>Resend Verification</h2>
+      <p class="text-muted">Enter your email to receive a new verification link.</p>
+    </div>
+    <div class="auth-card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Email Address</label>
+          <input type="email" name="email" class="form-control form-control-lg"
+                 placeholder="you@act.edu.et" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">
+          <i class="bi bi-send me-2"></i>Send Verification Link
+        </button>
+      </form>
+      <div class="auth-links mt-3">
+        <a href="{% url 'accounts:login' %}">
+          <i class="bi bi-arrow-left me-1"></i>Back to Sign In
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

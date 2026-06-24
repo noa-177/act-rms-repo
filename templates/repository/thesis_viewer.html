@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reading: {{ thesis.title }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'repository:thesis_list' %}">Browse</a></li>
+<li class="breadcrumb-item"><a href="{{ thesis.get_absolute_url }}">{{ thesis.title|truncatechars:30 }}</a></li>
+<li class="breadcrumb-item active">Reader</li>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  .viewer-container { height: calc(100vh - 130px); background: #525659; border-radius: 8px; overflow: hidden; }
+  .viewer-toolbar { background: #3d3d3d; color: #fff; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .viewer-toolbar .title { font-size: .85rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; }
+  .pdf-frame { width: 100%; height: calc(100% - 44px); border: none; display: block; }
+  /* Block context menu on viewer */
+  .pdf-frame-wrapper { position: relative; user-select: none; height: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="viewer-container">
+  <div class="viewer-toolbar">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{{ thesis.get_absolute_url }}" class="btn btn-sm btn-outline-light">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <span class="title">{{ thesis.title }}</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-secondary">{{ thesis.page_count }} pages</span>
+      <span class="badge bg-warning text-dark">
+        <i class="bi bi-shield-lock me-1"></i>Read Only
+      </span>
+    </div>
+  </div>
+
+  <div class="pdf-frame-wrapper" oncontextmenu="return false;">
+    <iframe
+      class="pdf-frame"
+      src="{% url 'repository:thesis_stream' thesis.slug %}#toolbar=0&navpanes=0&scrollbar=1&view=FitH"
+      title="{{ thesis.title }}"
+      sandbox="allow-scripts allow-same-origin"
+    ></iframe>
+  </div>
+</div>
+{% endblock %}

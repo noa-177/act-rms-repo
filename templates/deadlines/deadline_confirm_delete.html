@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Delete Deadline{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Delete Deadline</h1>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-danger">
+      <div class="card-body">
+        <p>Are you sure you want to delete <strong>{{ deadline.title }}</strong>?</p>
+        <p class="text-muted small">This will also delete all {{ deadline.submissions.count }} associated student submission records.</p>
+        <form method="post">
+          {% csrf_token %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger flex-fill">Yes, Delete</button>
+            <a href="{% url 'deadlines:list' %}" class="btn btn-outline-secondary flex-fill">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
