@@ -800,3 +800,73 @@ a:hover { color: var(--primary-dark); }
   .page-content      { padding: 12px; }
   .auth-card-wrapper { max-width: 100%; }
 }
+
+/* ============================================================
+   SIDEBAR COLLAPSE STATE (desktop) — NEW
+   ============================================================ */
+.sidebar.collapsed {
+  width: 76px;
+}
+
+.sidebar.collapsed .brand-name,
+.sidebar.collapsed .brand-sub,
+.sidebar.collapsed .nav-section-label,
+.sidebar.collapsed .sidebar-link .link-text,
+.sidebar.collapsed .sidebar-link .badge,
+.sidebar.collapsed .sidebar-user-info {
+  display: none !important;
+}
+
+.sidebar.collapsed .sidebar-brand {
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.sidebar.collapsed .sidebar-link {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.sidebar.collapsed .sidebar-link i {
+  font-size: 1.2rem;
+  width: auto;
+}
+
+.sidebar.collapsed .sidebar-footer {
+  justify-content: center;
+  padding: 14px 4px;
+}
+
+.main-content.sidebar-collapsed {
+  margin-left: 76px;
+}
+
+@media (max-width: 768px) {
+  .sidebar.collapsed {
+    width: var(--sidebar-width);
+  }
+  .main-content.sidebar-collapsed {
+    margin-left: 0;
+  }
+}
+
+/* ============================================================
+   READ-ONLY PROFILE FIELDS 
+   ============================================================ */
+.profile-readonly-field {
+  background: #f1f5f9;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.profile-locked-badge {
+  font-size: 0.65rem;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-left: 6px;
+}

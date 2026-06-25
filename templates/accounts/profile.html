@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
-{% block title %}My Profile — ACT Thesis Repository{% endblock %}
+
+{% block title %}My Profile — ACT Research System{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item active">My Profile</li>{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/registration.js"></script>
+{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -10,21 +15,45 @@
 
 <div class="row g-4">
 
-  <!-- Profile Card -->
+  <!-- Profile Summary Card -->
   <div class="col-lg-3">
-    <div class="card text-center p-4">
+    <div class="card stat-card text-center p-4">
       <img src="{{ user.get_avatar_url }}" class="rounded-circle mx-auto mb-3"
-           width="90" height="90" style="object-fit:cover" alt="avatar">
+           width="100" height="100" style="object-fit:cover" alt="avatar">
       <h5 class="mb-1">{{ user.get_full_name }}</h5>
-      <span class="badge bg-primary">{{ user.get_role_display }}</span>
-      {% if user.department %}
-      <p class="text-muted small mt-2 mb-0">{{ user.department.name }}</p>
-      {% endif %}
-      {% if user.email %}
-      <p class="text-muted small mb-0">{{ user.email }}</p>
-      {% endif %}
+      <span class="badge
+        {% if user.role == 'admin' %}bg-danger
+        {% elif user.role == 'advisor' %}bg-primary
+        {% elif user.role == 'internal_examiner' or user.role == 'external_examiner' %}bg-success
+        {% else %}bg-secondary{% endif %}">
+        {{ user.get_role_display }}
+      </span>
+
       <hr>
-      <div class="d-flex justify-content-around">
+
+      <!-- Locked / read-only info -->
+      <div class="text-start small">
+        <div class="mb-2">
+          <span class="text-muted">Email</span>
+          <span class="profile-locked-badge"><i class="bi bi-lock-fill"></i> Locked</span>
+          <div class="fw-semibold">{{ user.email }}</div>
+        </div>
+        {% if user.student_id %}
+        <div class="mb-2">
+          <span class="text-muted">Student ID</span>
+          <span class="profile-locked-badge"><i class="bi bi-lock-fill"></i> Locked</span>
+          <div class="fw-semibold">{{ user.student_id }}</div>
+        </div>
+        {% endif %}
+        <div class="mb-2">
+          <span class="text-muted">Department</span>
+          <span class="profile-locked-badge"><i class="bi bi-lock-fill"></i> Admin only</span>
+          <div class="fw-semibold">{{ user.department.name|default:"Not assigned" }}</div>
+        </div>
+      </div>
+
+      <hr>
+      <div class="d-flex justify-content-around text-center">
         <div>
           <div class="fw-bold fs-5 text-primary">{{ thesis_count }}</div>
           <small class="text-muted">Uploads</small>
@@ -37,42 +66,46 @@
     </div>
   </div>
 
-  <!-- Edit Profile -->
+  <!-- Edit Form -->
   <div class="col-lg-5">
     <div class="card">
       <div class="card-header">
         <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Edit Profile</h5>
+        <small class="text-muted">Only non-sensitive fields can be changed here.</small>
       </div>
       <div class="card-body">
-        <form method="post" enctype="multipart/form-data" novalidate>
+        <form method="post" enctype="multipart/form-data">
           {% csrf_token %}
           {% crispy form %}
-          <input type="hidden" name="update_profile" value="1">
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Password + Activity -->
+  <!-- Password Change + Activity -->
   <div class="col-lg-4">
     <div class="card mb-4">
-      <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-lock me-2"></i>Change Password</h5>
-      </div>
+      <div class="card-header"><h5 class="mb-0"><i class="bi bi-lock me-2"></i>Change Password</h5></div>
       <div class="card-body">
-        <form method="post" novalidate>
+        <form method="post">
           {% csrf_token %}
           <div class="mb-3">
             <label class="form-label">Current Password</label>
             <input type="password" name="current_password" class="form-control" required>
+            {% if pw_form.current_password.errors %}
+            <div class="text-danger small">{{ pw_form.current_password.errors.0 }}</div>
+            {% endif %}
           </div>
           <div class="mb-3">
             <label class="form-label">New Password</label>
-            <input type="password" name="new_password" class="form-control" required>
+            <input type="password" name="new_password" id="id_password1" class="form-control" required>
           </div>
           <div class="mb-3">
             <label class="form-label">Confirm New Password</label>
             <input type="password" name="confirm_password" class="form-control" required>
+            {% if pw_form.non_field_errors %}
+            <div class="text-danger small">{{ pw_form.non_field_errors.0 }}</div>
+            {% endif %}
           </div>
           <input type="hidden" name="change_password" value="1">
           <button type="submit" class="btn btn-warning w-100">Update Password</button>
@@ -81,21 +114,18 @@
     </div>
 
     <div class="card">
-      <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-activity me-2"></i>Recent Activity</h5>
-      </div>
+      <div class="card-header"><h5 class="mb-0"><i class="bi bi-activity me-2"></i>Recent Activity</h5></div>
       <ul class="list-group list-group-flush">
         {% for log in recent_activity %}
-        <li class="list-group-item d-flex justify-content-between py-2">
-          <small>{{ log.get_action_display }}</small>
+        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+          <span class="small">{{ log.get_action_display }}</span>
           <small class="text-muted">{{ log.timestamp|timesince }} ago</small>
         </li>
         {% empty %}
-        <li class="list-group-item text-muted small text-center py-3">No recent activity.</li>
+        <li class="list-group-item text-muted small">No recent activity.</li>
         {% endfor %}
       </ul>
     </div>
   </div>
-
 </div>
 {% endblock %}

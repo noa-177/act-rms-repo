@@ -1,6 +1,5 @@
 /* ============================================================
-   ACT-RMS Main JavaScript — Final Version
-   American College of Technology Research Management System
+   ACT-RMS Main JavaScript — Final Version (sidebar collapse fixed)
    ============================================================ */
 
 'use strict';
@@ -8,7 +7,7 @@
 document.addEventListener('DOMContentLoaded', function () {
 
   /* ============================================================
-     SIDEBAR TOGGLE
+     SIDEBAR TOGGLE — mobile slide-in + desktop collapse
      ============================================================ */
   const sidebar     = document.getElementById('sidebar');
   const toggleBtn   = document.getElementById('sidebar-toggle');
@@ -33,6 +32,10 @@ document.addEventListener('DOMContentLoaded', function () {
     toggleBtn.addEventListener('click', function () {
       if (isMobile()) {
         sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+      } else {
+        // Desktop — collapse to icon-only rail
+        sidebar.classList.toggle('collapsed');
+        if (mainContent) mainContent.classList.toggle('sidebar-collapsed');
       }
     });
   }
@@ -90,95 +93,75 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-/* ============================================================
-   FILE UPLOAD PREVIEW — Smart validation per input type
-   ============================================================ */
-document.querySelectorAll('input[type="file"]').forEach(function (fileInput) {
-  fileInput.addEventListener('change', function () {
-    const file = this.files[0];
-    if (!file) return;
-
-    const sizeMB     = (file.size / 1024 / 1024).toFixed(2);
-    const ext        = file.name.split('.').pop().toUpperCase();
-    const inputName  = this.getAttribute('name') || '';
-
-    // Determine allowed types based on input name
-    const isAvatar   = inputName === 'avatar' || inputName === 'photo';
-    const allowed    = isAvatar
-      ? ['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP']
-      : ['PDF', 'DOCX'];
-    const maxSizeMB  = isAvatar ? 5 : 50;
-    const typeLabel  = isAvatar ? 'JPG, PNG, GIF, WEBP' : 'PDF, DOCX';
-
-    // Find or create preview element
-    let preview = this.parentNode.querySelector('.file-preview-info');
-    if (!preview) {
-      preview    = document.createElement('div');
-      preview.className = 'file-preview-info';
-      this.parentNode.insertBefore(preview, this.nextSibling);
-    }
-
-    // Validate type
-    if (!allowed.includes(ext)) {
-      preview.className = 'file-preview-info alert alert-danger mt-2 small';
-      preview.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
-        Invalid file type: <strong>${ext}</strong>. Allowed: ${typeLabel}`;
-      this.value = '';
-      return;
-    }
-
-    // Validate size
-    if (parseFloat(sizeMB) > maxSizeMB) {
-      preview.className = 'file-preview-info alert alert-danger mt-2 small';
-      preview.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
-        File too large: <strong>${sizeMB} MB</strong>. Max: ${maxSizeMB} MB`;
-      this.value = '';
-      return;
-    }
-
-    // Show preview for images
-    if (isAvatar) {
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        preview.className = 'file-preview-info mt-2';
-        preview.innerHTML = `
-          <div class="d-flex align-items-center gap-3 p-2 bg-light rounded">
-            <img src="${e.target.result}"
-                 class="rounded-circle"
-                 width="60" height="60"
-                 style="object-fit:cover;border:2px solid #e2e8f0">
-            <div>
-              <div class="fw-semibold small">${file.name}</div>
-              <small class="text-muted">${ext} · ${sizeMB} MB</small>
-              <div class="badge bg-success ms-2">Ready to upload</div>
-            </div>
-          </div>`;
-      };
-      reader.readAsDataURL(file);
-    } else {
-      preview.className = 'file-preview-info alert alert-success mt-2 small';
-      preview.innerHTML = `
-        <i class="bi bi-file-earmark-check me-2"></i>
-        <strong>${file.name}</strong> — ${ext} · ${sizeMB} MB
-        <span class="badge bg-success ms-2">Ready to upload</span>`;
-    }
-  });
-});
   /* ============================================================
-     KEYWORD INPUT — Auto-add comma on Enter
+     FILE UPLOAD PREVIEW — Smart validation per input type
      ============================================================ */
-  const keywordInput = document.getElementById('keyword-input');
-  if (keywordInput) {
-    keywordInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const current = this.value.trimEnd();
-        if (current && !current.endsWith(',')) {
-          this.value = current + ', ';
-        }
+  document.querySelectorAll('input[type="file"]').forEach(function (fileInput) {
+    fileInput.addEventListener('change', function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      const sizeMB    = (file.size / 1024 / 1024).toFixed(2);
+      const ext       = file.name.split('.').pop().toUpperCase();
+      const inputName = this.getAttribute('name') || '';
+
+      const isAvatar  = inputName === 'avatar' || inputName === 'photo';
+      const allowed   = isAvatar
+        ? ['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP']
+        : ['PDF', 'DOCX'];
+      const maxSizeMB = isAvatar ? 5 : 50;
+      const typeLabel = isAvatar ? 'JPG, PNG, GIF, WEBP' : 'PDF, DOCX';
+
+      let preview = this.parentNode.querySelector('.file-preview-info');
+      if (!preview) {
+        preview = document.createElement('div');
+        preview.className = 'file-preview-info';
+        this.parentNode.insertBefore(preview, this.nextSibling);
+      }
+
+      if (!allowed.includes(ext)) {
+        preview.className = 'file-preview-info alert alert-danger mt-2 small';
+        preview.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
+          Invalid file type: <strong>${ext}</strong>. Allowed: ${typeLabel}`;
+        this.value = '';
+        return;
+      }
+
+      if (parseFloat(sizeMB) > maxSizeMB) {
+        preview.className = 'file-preview-info alert alert-danger mt-2 small';
+        preview.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
+          File too large: <strong>${sizeMB} MB</strong>. Max: ${maxSizeMB} MB`;
+        this.value = '';
+        return;
+      }
+
+      if (isAvatar) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          preview.className = 'file-preview-info mt-2';
+          preview.innerHTML = `
+            <div class="d-flex align-items-center gap-3 p-2 bg-light rounded">
+              <img src="${e.target.result}"
+                   class="rounded-circle"
+                   width="60" height="60"
+                   style="object-fit:cover;border:2px solid #e2e8f0">
+              <div>
+                <div class="fw-semibold small">${file.name}</div>
+                <small class="text-muted">${ext} · ${sizeMB} MB</small>
+                <div class="badge bg-success ms-2">Ready to upload</div>
+              </div>
+            </div>`;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        preview.className = 'file-preview-info alert alert-success mt-2 small';
+        preview.innerHTML = `
+          <i class="bi bi-file-earmark-check me-2"></i>
+          <strong>${file.name}</strong> — ${ext} · ${sizeMB} MB
+          <span class="badge bg-success ms-2">Ready to upload</span>`;
       }
     });
-  }
+  });
 
   /* ============================================================
      CONFIRM DIALOGS
@@ -229,35 +212,6 @@ document.querySelectorAll('input[type="file"]').forEach(function (fileInput) {
           }, 2000);
         });
       }
-    });
-  });
-
-  /* ============================================================
-     DRAG & DROP for file inputs
-     ============================================================ */
-  document.querySelectorAll('.drop-zone').forEach(function (zone) {
-    zone.addEventListener('dragover', function (e) {
-      e.preventDefault();
-      zone.classList.add('dragover');
-    });
-
-    zone.addEventListener('dragleave', function () {
-      zone.classList.remove('dragover');
-    });
-
-    zone.addEventListener('drop', function (e) {
-      e.preventDefault();
-      zone.classList.remove('dragover');
-      const input = zone.querySelector('input[type="file"]');
-      if (input && e.dataTransfer.files.length) {
-        input.files = e.dataTransfer.files;
-        input.dispatchEvent(new Event('change'));
-      }
-    });
-
-    zone.addEventListener('click', function () {
-      const input = zone.querySelector('input[type="file"]');
-      if (input) input.click();
     });
   });
 
@@ -333,10 +287,6 @@ _style.textContent = `
   @keyframes slideIn {
     from { transform: translateX(100%); opacity: 0; }
     to   { transform: translateX(0);    opacity: 1; }
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
   }
 `;
 document.head.appendChild(_style);
