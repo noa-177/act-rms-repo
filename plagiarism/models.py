@@ -1,7 +1,8 @@
 """
 plagiarism/models.py
 Data models for plagiarism detection results and match details.
-Supports checks for both Thesis documents and Proposal documents.
+Supports checks for both Thesis documents and Proposal documents,
+and matches against either Theses or other Proposals.
 """
 
 from django.db import models
@@ -57,12 +58,20 @@ class PlagiarismReport(models.Model):
 
     @property
     def subject_title(self):
-        """Works whether this report belongs to a thesis or a proposal."""
         if self.thesis:
             return self.thesis.title
         if self.proposal:
             return self.proposal.title
         return "Unknown"
+
+    @property
+    def subject_owner(self):
+        """The student who owns the document this report was run on."""
+        if self.thesis:
+            return self.thesis.uploaded_by
+        if self.proposal:
+            return self.proposal.student
+        return None
 
     @property
     def subject_type(self):
@@ -71,6 +80,14 @@ class PlagiarismReport(models.Model):
         if self.proposal:
             return "Proposal"
         return "Unknown"
+
+    @property
+    def subject_url(self):
+        if self.thesis:
+            return self.thesis.get_absolute_url()
+        if self.proposal:
+            return self.proposal.get_absolute_url()
+        return "#"
 
     @property
     def score_color(self):
@@ -88,24 +105,39 @@ class PlagiarismReport(models.Model):
             return "Needs Review"
         return "Acceptable"
 
+    @property
+    def is_high_risk(self):
+        return self.similarity_score >= 30
+
 
 class PlagiarismMatch(models.Model):
     """
-    Individual match between the checked document and another THESIS
-    already stored in the repository.
+    Individual match between the checked document and ANOTHER document —
+    which can be either a Thesis OR a Proposal (exactly one set).
     """
     report = models.ForeignKey(PlagiarismReport, on_delete=models.CASCADE, related_name="matches")
+
     matched_thesis = models.ForeignKey(
         "repository.Thesis",
         on_delete=models.CASCADE,
         related_name="matched_in",
+        null=True,
+        blank=True,
     )
+    matched_proposal = models.ForeignKey(
+        "proposals.Proposal",
+        on_delete=models.CASCADE,
+        related_name="matched_in",
+        null=True,
+        blank=True,
+    )
+
     cosine_similarity = models.FloatField(default=0.0)
     ngram_similarity = models.FloatField(default=0.0)
     overall_similarity = models.FloatField(default=0.0)
 
     source_fragment = models.TextField(blank=True, help_text="Text from checked document")
-    matched_fragment = models.TextField(blank=True, help_text="Text from matched thesis")
+    matched_fragment = models.TextField(blank=True, help_text="Text from the matched document")
 
     class Meta:
         ordering = ["-overall_similarity"]
@@ -115,8 +147,49 @@ class PlagiarismMatch(models.Model):
     def __str__(self):
         return (
             f"{self.report.subject_title[:30]} ↔ "
-            f"{self.matched_thesis.title[:30]} — {self.overall_similarity:.1f}%"
+            f"{self.matched_title[:30]} — {self.overall_similarity:.1f}%"
         )
+
+    @property
+    def matched_title(self):
+        if self.matched_thesis:
+            return self.matched_thesis.title
+        if self.matched_proposal:
+            return self.matched_proposal.title
+        return "Unknown"
+
+    @property
+    def matched_type(self):
+        if self.matched_thesis:
+            return "Thesis"
+        if self.matched_proposal:
+            return "Proposal"
+        return "Unknown"
+
+    @property
+    def matched_owner(self):
+        """The student who owns the matched document."""
+        if self.matched_thesis:
+            return self.matched_thesis.uploaded_by
+        if self.matched_proposal:
+            return self.matched_proposal.student
+        return None
+
+    @property
+    def matched_url(self):
+        if self.matched_thesis:
+            return self.matched_thesis.get_absolute_url()
+        if self.matched_proposal:
+            return self.matched_proposal.get_absolute_url()
+        return "#"
+
+    @property
+    def matched_department(self):
+        if self.matched_thesis and self.matched_thesis.department:
+            return self.matched_thesis.department
+        if self.matched_proposal and self.matched_proposal.department:
+            return self.matched_proposal.department
+        return None
 
     @property
     def risk_color(self):

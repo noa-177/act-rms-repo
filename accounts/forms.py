@@ -89,6 +89,19 @@ class RegistrationForm(forms.ModelForm):
             ),
             Submit("submit", "Create Account", css_class="btn btn-primary btn-lg w-100 mt-3"),
         )
+        
+    def clean(self):
+        cleaned = super().clean()
+        role = cleaned.get("role")
+        student_id = cleaned.get("student_id")
+
+        if role == User.Role.STUDENT and not student_id:
+            self.add_error("student_id", "Student ID is required for student accounts.")
+        elif role != User.Role.STUDENT and student_id:
+            # Non-students should never carry a student ID
+            cleaned["student_id"] = ""
+
+        return cleaned
 
     def clean_password2(self):
         p1 = self.cleaned_data.get("password1", "")

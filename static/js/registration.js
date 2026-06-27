@@ -275,4 +275,27 @@ document.addEventListener('DOMContentLoaded', function () {
     return password.split('').sort(() => Math.random() - 0.5).join('');
   }
 
+ /* ---------------------------------------------------------
+     SHOW/HIDE STUDENT ID BASED ON SELECTED ROLE
+     --------------------------------------------------------- */
+  const roleSelect = document.querySelector('select[name="role"]');
+  const studentIdField = document.querySelector('input[name="student_id"]');
+
+  function toggleStudentIdVisibility() {
+    if (!roleSelect || !studentIdField) return;
+    const wrapper = studentIdField.closest('.col-md-6') || studentIdField.parentElement;
+    if (roleSelect.value === 'student') {
+      wrapper.style.display = '';
+      studentIdField.required = true;
+    } else {
+      wrapper.style.display = 'none';
+      studentIdField.required = false;
+      studentIdField.value = '';
+    }
+  }
+
+  if (roleSelect) {
+    toggleStudentIdVisibility();   // run on page load too
+    roleSelect.addEventListener('change', toggleStudentIdVisibility);
+  }
 });

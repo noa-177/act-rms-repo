@@ -107,6 +107,10 @@ def run_proposal_plagiarism_check(proposal_pk: int) -> int:
     Compares the proposal text against:
       - All theses in the repository (with extracted text)
       - All OTHER proposals' extracted text
+
+    Matches are recorded for BOTH thesis and proposal hits, including
+    owner information, so advisors/admins can drill into exactly
+    who wrote the matching content.
     """
     from proposals.models import Proposal
     from plagiarism.models import PlagiarismReport, PlagiarismMatch
@@ -131,10 +135,7 @@ def run_proposal_plagiarism_check(proposal_pk: int) -> int:
     try:
         source_text = extract_text_from_file(version.file.path)
 
-        # Build a combined candidate list:
-        #   ("thesis", pk, text)    -> can be linked via PlagiarismMatch
-        #   ("proposal", pk, text)  -> similarity counted, but no FK match row
-        candidates = []
+        candidates = []  # ("thesis"|"proposal", real_pk, text)
 
         for pk, text in Thesis.objects.exclude(extracted_text="").values_list(
             "pk", "extracted_text"
@@ -152,38 +153,40 @@ def run_proposal_plagiarism_check(proposal_pk: int) -> int:
             report.status = PlagiarismReport.Status.COMPLETED
             report.completed_at = timezone.now()
             report.save()
-            # Cache extracted text even if no candidates yet
             proposal.extracted_text = source_text
             proposal.save(update_fields=["extracted_text"])
             return report.pk
 
-        # compute_similarity expects [(index, text), ...]
         indexed_candidates = [(i, c[2]) for i, c in enumerate(candidates)]
         results = compute_similarity(source_text, indexed_candidates)
 
         max_score = 0.0
         for res in results[:10]:
-            idx = res["thesis_pk"]   # this is our local index, not a real PK
+            idx = res["thesis_pk"]   # local index into `candidates`
             kind, real_pk, _text = candidates[idx]
             max_score = max(max_score, res["overall"])
+
+            match_kwargs = dict(
+                report=report,
+                cosine_similarity=res["cosine"],
+                ngram_similarity=res["ngram"],
+                overall_similarity=res["overall"],
+                source_fragment=res["source_fragment"][:1000],
+                matched_fragment=res["matched_fragment"][:1000],
+            )
 
             if kind == "thesis":
                 try:
                     matched_thesis = Thesis.objects.get(pk=real_pk)
-                    PlagiarismMatch.objects.create(
-                        report=report,
-                        matched_thesis=matched_thesis,
-                        cosine_similarity=res["cosine"],
-                        ngram_similarity=res["ngram"],
-                        overall_similarity=res["overall"],
-                        source_fragment=res["source_fragment"][:1000],
-                        matched_fragment=res["matched_fragment"][:1000],
-                    )
+                    PlagiarismMatch.objects.create(matched_thesis=matched_thesis, **match_kwargs)
                 except Thesis.DoesNotExist:
                     pass
-            # NOTE: proposal-vs-proposal matches contribute to the score
-            # but are not stored as PlagiarismMatch rows (that model requires
-            # a Thesis FK). The score itself still reflects the comparison.
+            else:  # kind == "proposal"
+                try:
+                    matched_proposal = Proposal.objects.get(pk=real_pk)
+                    PlagiarismMatch.objects.create(matched_proposal=matched_proposal, **match_kwargs)
+                except Proposal.DoesNotExist:
+                    pass
 
         threshold = settings.PLAGIARISM_THRESHOLD
         report.similarity_score = max_score
@@ -192,7 +195,6 @@ def run_proposal_plagiarism_check(proposal_pk: int) -> int:
         report.completed_at = timezone.now()
         report.save()
 
-        # Cache extracted text on the proposal for future comparisons
         proposal.extracted_text = source_text
         proposal.save(update_fields=["extracted_text"])
 

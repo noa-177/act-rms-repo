@@ -1,19 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Plagiarism Report #{{ report.pk }} — ACT Research System{% endblock %}
 {% block breadcrumb %}
-<li class="breadcrumb-item">
-  <a href="{% url 'plagiarism:report_list' %}">Plagiarism Reports</a>
-</li>
+<li class="breadcrumb-item"><a href="{% url 'plagiarism:report_list' %}?subject={{ report.subject_type|lower }}">Plagiarism Reports</a></li>
 <li class="breadcrumb-item active">Report #{{ report.pk }}</li>
 {% endblock %}
 
 {% block content %}
+
+{% if report.is_high_risk %}
+<div class="alert alert-danger d-flex align-items-center gap-3 mb-4">
+  <i class="bi bi-exclamation-octagon-fill fs-2"></i>
+  <div>
+    <strong>High Similarity Alert</strong> — This {{ report.subject_type|lower }} scored
+    {{ report.similarity_score|floatformat:1 }}%, above the {{ threshold }}% threshold.
+    Review the matched sources below carefully before approving.
+  </div>
+</div>
+{% endif %}
+
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
   <h1 class="page-title">
     <i class="bi bi-shield-check me-2"></i>Plagiarism Report #{{ report.pk }}
+    <span class="badge bg-secondary ms-2">{{ report.subject_type }}</span>
   </h1>
   {% if user.can_approve %}
-  <form method="post" action="{% url 'plagiarism:recheck' thesis.slug %}">
+  <form method="post" action="{% if report.thesis %}{% url 'plagiarism:recheck' report.thesis.slug %}{% else %}{% url 'plagiarism:recheck_proposal' report.proposal.pk %}{% endif %}">
     {% csrf_token %}
     <button type="submit" class="btn btn-outline-info">
       <i class="bi bi-arrow-repeat me-2"></i>Re-run Check
@@ -24,32 +35,23 @@
 
 <!-- Summary Row -->
 <div class="row g-3 mb-4">
-
-  <!-- Score Card -->
   <div class="col-md-4">
     <div class="card text-center p-4 h-100 border-{{ report.score_color }}">
-      <div class="text-muted small fw-semibold text-uppercase mb-2">
-        Similarity Score
-      </div>
+      <div class="text-muted small fw-semibold text-uppercase mb-2">Similarity Score</div>
       <div class="display-2 fw-bold text-{{ report.score_color }}">
         {{ report.similarity_score|floatformat:1 }}%
       </div>
       <div class="mt-3">
-        <span class="badge bg-{{ report.score_color }} fs-6 px-3 py-2">
-          {{ report.score_label }}
-        </span>
+        <span class="badge bg-{{ report.score_color }} fs-6 px-3 py-2">{{ report.score_label }}</span>
       </div>
       {% if report.is_flagged %}
       <div class="mt-2">
-        <span class="badge bg-danger">
-          <i class="bi bi-flag-fill me-1"></i>FLAGGED FOR REVIEW
-        </span>
+        <span class="badge bg-danger"><i class="bi bi-flag-fill me-1"></i>FLAGGED FOR REVIEW</span>
       </div>
       {% endif %}
       <div class="progress mt-4" style="height:12px;border-radius:99px">
         <div class="progress-bar bg-{{ report.score_color }}"
-             style="width:{{ report.similarity_score }}%;border-radius:99px">
-        </div>
+             style="width:{{ report.similarity_score }}%;border-radius:99px"></div>
       </div>
       <div class="d-flex justify-content-between mt-1">
         <small class="text-success">0%</small>
@@ -59,30 +61,28 @@
     </div>
   </div>
 
-  <!-- Report Details -->
   <div class="col-md-8">
     <div class="card h-100">
       <div class="card-header">
-        <h6 class="mb-0">
-          <i class="bi bi-file-earmark-text me-2"></i>Report Details
-        </h6>
+        <h6 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Document & Owner Details</h6>
       </div>
       <ul class="list-group list-group-flush">
         <li class="list-group-item d-flex justify-content-between align-items-center">
-          <span class="text-muted small">Thesis</span>
-          <a href="{{ thesis.get_absolute_url }}"
-             class="text-decoration-none fw-semibold small text-end"
-             style="max-width:60%">
-            {{ thesis.title|truncatechars:50 }}
+          <span class="text-muted small">{{ report.subject_type }} Title</span>
+          <a href="{{ report.subject_url }}" class="text-decoration-none fw-semibold small text-end" style="max-width:60%">
+            {{ report.subject_title|truncatechars:50 }}
           </a>
         </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted small">Author(s)</span>
-          <small>{{ thesis.author_names|truncatechars:40 }}</small>
-        </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted small">Department</span>
-          <small>{{ thesis.department.name|default:"—" }}</small>
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Owner / Author</span>
+          <div class="d-flex align-items-center gap-2">
+            {% if owner %}
+            <img src="{{ owner.get_avatar_url }}" class="rounded-circle" width="28" height="28" style="object-fit:cover">
+            <span class="small fw-semibold">{{ owner.get_full_name }}</span>
+            {% else %}
+            <span class="text-muted small">Unknown</span>
+            {% endif %}
+          </div>
         </li>
         <li class="list-group-item d-flex justify-content-between">
           <span class="text-muted small">Documents Compared</span>
@@ -102,32 +102,15 @@
           <span class="text-muted small">Checked</span>
           <small>{{ report.checked_at|date:"M d, Y H:i" }}</small>
         </li>
-        {% if report.completed_at %}
-        <li class="list-group-item d-flex justify-content-between">
-          <span class="text-muted small">Completed</span>
-          <small>{{ report.completed_at|date:"M d, Y H:i" }}</small>
-        </li>
-        {% endif %}
-        {% if report.error_message %}
-        <li class="list-group-item">
-          <span class="text-danger small">
-            <i class="bi bi-exclamation-triangle me-1"></i>
-            Error: {{ report.error_message }}
-          </span>
-        </li>
-        {% endif %}
       </ul>
     </div>
   </div>
-
 </div>
 
 <!-- Threshold Guide -->
 <div class="card mb-4">
   <div class="card-body">
-    <h6 class="mb-3">
-      <i class="bi bi-info-circle me-2"></i>Similarity Score Guide
-    </h6>
+    <h6 class="mb-3"><i class="bi bi-info-circle me-2"></i>Similarity Score Guide</h6>
     <div class="row g-2">
       <div class="col-md-4">
         <div class="p-3 rounded bg-success bg-opacity-10 border border-success text-center">
@@ -151,92 +134,119 @@
   </div>
 </div>
 
-<!-- Match Details -->
+<!-- Matching Documents — with deep comparison drill-down -->
 {% if matches %}
 <div class="card">
   <div class="card-header d-flex justify-content-between align-items-center">
     <h6 class="mb-0">
-      <i class="bi bi-search me-2"></i>
-      Matching Documents
+      <i class="bi bi-search me-2"></i>Matching Documents
       <span class="badge bg-secondary ms-1">{{ matches.count }}</span>
     </h6>
   </div>
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>#</th>
-            <th>Matched Thesis</th>
-            <th>Overall</th>
-            <th>TF-IDF Cosine</th>
-            <th>N-gram</th>
-            <th>Matching Fragment</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for match in matches %}
-          <tr>
-            <td>
-              <small class="text-muted fw-bold">{{ forloop.counter }}</small>
-            </td>
-            <td>
-              <a href="{{ match.matched_thesis.get_absolute_url }}"
-                 class="text-decoration-none fw-semibold small">
-                {{ match.matched_thesis.title|truncatechars:45 }}
-              </a>
-              <div>
-                <small class="text-muted">
-                  {{ match.matched_thesis.author_names|truncatechars:30 }}
-                  · {{ match.matched_thesis.year }}
-                </small>
-              </div>
-            </td>
-            <td>
-              <span class="fw-bold text-{{ match.risk_color }} fs-6">
-                {{ match.overall_similarity|floatformat:1 }}%
+    {% for match in matches %}
+    <div class="border-bottom p-3 {% if match.overall_similarity >= 30 %}bg-danger bg-opacity-10{% endif %}">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+
+        <!-- Left: matched doc + owner -->
+        <div class="d-flex align-items-start gap-3">
+          <span class="badge bg-secondary mt-1">#{{ forloop.counter }}</span>
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge {% if match.matched_type == 'Thesis' %}bg-primary{% else %}bg-info text-dark{% endif %}">
+                {{ match.matched_type }}
               </span>
-              <div class="progress mt-1" style="height:4px;width:70px">
-                <div class="progress-bar bg-{{ match.risk_color }}"
-                     style="width:{{ match.overall_similarity }}%"></div>
-              </div>
-            </td>
-            <td>
-              <small class="text-muted">
-                {{ match.cosine_similarity|floatformat:1 }}%
-              </small>
-            </td>
-            <td>
-              <small class="text-muted">
-                {{ match.ngram_similarity|floatformat:1 }}%
-              </small>
-            </td>
-            <td>
-              {% if match.matched_fragment %}
-              <small class="font-monospace text-muted fst-italic"
-                     style="font-size:0.75rem">
-                "{{ match.matched_fragment|truncatechars:70 }}"
-              </small>
-              {% else %}
-              <small class="text-muted">—</small>
+              <a href="{{ match.matched_url }}" class="text-decoration-none fw-semibold small">
+                {{ match.matched_title|truncatechars:55 }}
+              </a>
+            </div>
+            <div class="d-flex align-items-center gap-2 small text-muted">
+              {% if match.matched_owner %}
+              <img src="{{ match.matched_owner.get_avatar_url }}" class="rounded-circle" width="22" height="22" style="object-fit:cover">
+              <span><strong>{{ match.matched_owner.get_full_name }}</strong></span>
+              {% if match.matched_department %}
+              · {{ match.matched_department.name }}
               {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+              {% else %}
+              <span>Unknown owner</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: score + drill-down button -->
+        <div class="text-end">
+          <span class="fw-bold text-{{ match.risk_color }} fs-5">
+            {{ match.overall_similarity|floatformat:1 }}%
+          </span>
+          <div class="progress mt-1" style="height:4px;width:90px;margin-left:auto">
+            <div class="progress-bar bg-{{ match.risk_color }}" style="width:{{ match.overall_similarity }}%"></div>
+          </div>
+          <button class="btn btn-sm btn-outline-secondary mt-2"
+                  type="button" data-bs-toggle="collapse"
+                  data-bs-target="#match-detail-{{ match.pk }}">
+            <i class="bi bi-zoom-in me-1"></i>View Full Comparison
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible deep comparison -->
+      <div class="collapse mt-3" id="match-detail-{{ match.pk }}">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="p-2 bg-light rounded text-center small">
+              <div class="text-muted">TF-IDF Cosine</div>
+              <div class="fw-bold">{{ match.cosine_similarity|floatformat:1 }}%</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-2 bg-light rounded text-center small">
+              <div class="text-muted">N-gram Match</div>
+              <div class="fw-bold">{{ match.ngram_similarity|floatformat:1 }}%</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="p-2 bg-light rounded text-center small">
+              <div class="text-muted">Overall</div>
+              <div class="fw-bold text-{{ match.risk_color }}">{{ match.overall_similarity|floatformat:1 }}%</div>
+            </div>
+          </div>
+        </div>
+
+        {% if match.source_fragment %}
+        <div class="row g-3 mt-2">
+          <div class="col-md-6">
+            <div class="small text-muted fw-semibold mb-1">
+              <i class="bi bi-file-earmark me-1"></i>This {{ report.subject_type }} ({{ report.subject_owner.get_full_name|default:"unknown" }})
+            </div>
+            <div class="p-2 bg-white border rounded small font-monospace" style="max-height:120px;overflow-y:auto">
+              "{{ match.source_fragment }}"
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="small text-muted fw-semibold mb-1">
+              <i class="bi bi-file-earmark-text me-1"></i>Matched {{ match.matched_type }} ({{ match.matched_owner.get_full_name|default:"unknown" }})
+            </div>
+            <div class="p-2 bg-white border rounded small font-monospace" style="max-height:120px;overflow-y:auto">
+              "{{ match.matched_fragment }}"
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <p class="text-muted small mt-2 mb-0">No exact matching fragment was found — similarity is based on overall vocabulary overlap.</p>
+        {% endif %}
+      </div>
     </div>
+    {% endfor %}
   </div>
 </div>
-
 {% else %}
 <div class="card">
   <div class="card-body text-center py-5">
     <i class="bi bi-shield-check display-1 text-success"></i>
     <h4 class="mt-3">No Significant Matches Found</h4>
     <p class="text-muted">
-      This thesis shows no substantial similarity with
-      other documents in the repository.
+      This {{ report.subject_type|lower }} shows no substantial similarity with other documents in the system.
     </p>
   </div>
 </div>

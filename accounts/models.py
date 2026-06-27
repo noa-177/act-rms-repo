@@ -135,7 +135,6 @@ class User(AbstractUser):
     def can_upload(self):
         return self.role in [
             self.Role.ADMIN,
-            self.Role.ADVISOR,
             self.Role.STUDENT,
         ]
 

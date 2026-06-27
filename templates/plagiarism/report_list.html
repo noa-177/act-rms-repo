@@ -1,25 +1,48 @@
 {% extends "base.html" %}
 {% block title %}Plagiarism Reports — ACT Research System{% endblock %}
-{% block breadcrumb %}
-<li class="breadcrumb-item active">Plagiarism Reports</li>
-{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Plagiarism Reports</li>{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
   <h1 class="page-title">
     <i class="bi bi-shield-exclamation me-2"></i>Plagiarism Reports
   </h1>
-  <div class="d-flex gap-2 flex-wrap">
-    <a href="?"
-       class="btn btn-sm {% if not flagged_only %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-      <i class="bi bi-list me-1"></i>All Reports
-      <span class="badge bg-secondary ms-1">{{ total_count }}</span>
-    </a>
-    <a href="?flagged=1"
-       class="btn btn-sm {% if flagged_only %}btn-danger{% else %}btn-outline-danger{% endif %}">
-      <i class="bi bi-flag me-1"></i>Flagged Only
-      <span class="badge bg-danger ms-1">{{ flagged_count }}</span>
-    </a>
+</div>
+
+<!-- Subject Type Toggle -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div class="btn-group" role="group">
+        <a href="?subject=thesis{% if flagged_only %}&flagged=1{% endif %}"
+           class="btn {% if subject == 'thesis' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-journal-text me-1"></i>Thesis Reports
+          <span class="badge bg-light text-dark ms-1">{{ thesis_total }}</span>
+          {% if thesis_flagged %}
+          <span class="badge bg-danger ms-1">{{ thesis_flagged }} flagged</span>
+          {% endif %}
+        </a>
+        <a href="?subject=proposal{% if flagged_only %}&flagged=1{% endif %}"
+           class="btn {% if subject == 'proposal' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-file-earmark-text me-1"></i>Proposal Reports
+          <span class="badge bg-light text-dark ms-1">{{ proposal_total }}</span>
+          {% if proposal_flagged %}
+          <span class="badge bg-danger ms-1">{{ proposal_flagged }} flagged</span>
+          {% endif %}
+        </a>
+      </div>
+
+      <div class="d-flex gap-2">
+        <a href="?subject={{ subject }}"
+           class="btn btn-sm {% if not flagged_only %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+          All
+        </a>
+        <a href="?subject={{ subject }}&flagged=1"
+           class="btn btn-sm {% if flagged_only %}btn-danger{% else %}btn-outline-danger{% endif %}">
+          <i class="bi bi-flag me-1"></i>Flagged Only
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -28,7 +51,7 @@
   <div class="col-6 col-md-3">
     <div class="card stat-card text-center p-3">
       <div class="stat-value text-primary">{{ total_count }}</div>
-      <div class="stat-label">Total Reports</div>
+      <div class="stat-label">Total {{ subject|title }} Reports</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
@@ -39,14 +62,14 @@
   </div>
   <div class="col-6 col-md-3">
     <div class="card stat-card text-center p-3">
-      <div class="stat-value text-success">{{ total_count|add:"-"|add:flagged_count }}</div>
+      <div class="stat-value text-success">{{ total_count|add:flagged_count|add:"-0" }}</div>
       <div class="stat-label">Clean Reports</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
     <div class="card stat-card text-center p-3">
-      <div class="stat-value text-warning">40%</div>
-      <div class="stat-label">Threshold</div>
+      <div class="stat-value text-warning">30%</div>
+      <div class="stat-label">Flag Threshold</div>
     </div>
   </div>
 </div>
@@ -58,8 +81,8 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
-            <th>Thesis</th>
-            <th>Author</th>
+            <th>{{ subject|title }}</th>
+            <th>Owner</th>
             <th>Score</th>
             <th>Risk Level</th>
             <th>Docs Compared</th>
@@ -72,46 +95,31 @@
           {% for report in reports %}
           <tr class="{% if report.is_flagged %}table-danger{% endif %}">
             <td>
-              <a href="{{ report.thesis.get_absolute_url }}"
-                 class="text-decoration-none fw-semibold small">
-                {{ report.thesis.title|truncatechars:45 }}
+              <a href="{{ report.subject_url }}" class="text-decoration-none fw-semibold small">
+                {{ report.subject_title|truncatechars:45 }}
               </a>
-              <div>
-                <small class="text-muted">
-                  {{ report.thesis.department.name|default:"—" }}
-                  · {{ report.thesis.year }}
-                </small>
-              </div>
             </td>
             <td>
-              <small>{{ report.thesis.author_names|truncatechars:25 }}</small>
+              <small>{{ report.subject_owner.get_full_name|default:"—" }}</small>
             </td>
             <td>
-              <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold fs-5 text-{{ report.score_color }}">
-                  {{ report.similarity_score|floatformat:1 }}%
-                </span>
-              </div>
+              <span class="fw-bold fs-5 text-{{ report.score_color }}">
+                {{ report.similarity_score|floatformat:1 }}%
+              </span>
               <div class="progress mt-1" style="height:4px;width:80px">
                 <div class="progress-bar bg-{{ report.score_color }}"
                      style="width:{{ report.similarity_score }}%"></div>
               </div>
             </td>
             <td>
-              <span class="badge bg-{{ report.score_color }}">
-                {{ report.score_label }}
-              </span>
+              <span class="badge bg-{{ report.score_color }}">{{ report.score_label }}</span>
               {% if report.is_flagged %}
               <div class="mt-1">
-                <span class="badge bg-danger">
-                  <i class="bi bi-flag-fill me-1"></i>Flagged
-                </span>
+                <span class="badge bg-danger"><i class="bi bi-flag-fill me-1"></i>Flagged</span>
               </div>
               {% endif %}
             </td>
-            <td>
-              <small class="text-muted">{{ report.documents_compared }}</small>
-            </td>
+            <td><small class="text-muted">{{ report.documents_compared }}</small></td>
             <td>
               <span class="badge
                 {% if report.status == 'completed' %}bg-success
@@ -121,15 +129,12 @@
                 {{ report.get_status_display }}
               </span>
             </td>
-            <td>
-              <small class="text-muted">
-                {{ report.checked_at|timesince }} ago
-              </small>
-            </td>
+            <td><small class="text-muted">{{ report.checked_at|timesince }} ago</small></td>
             <td>
               <a href="{% url 'plagiarism:report_detail' report.pk %}"
-                 class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-eye me-1"></i>View
+                 class="btn btn-sm {% if report.is_high_risk %}btn-danger{% else %}btn-outline-primary{% endif %}">
+                <i class="bi bi-eye me-1"></i>
+                {% if report.is_high_risk %}View Alert{% else %}View{% endif %}
               </a>
             </td>
           </tr>
@@ -137,11 +142,7 @@
           <tr>
             <td colspan="8" class="text-center text-muted py-5">
               <i class="bi bi-shield-check display-4 d-block mb-2 text-success"></i>
-              {% if flagged_only %}
-              No flagged cases found.
-              {% else %}
-              No plagiarism reports yet.
-              {% endif %}
+              No {{ subject }} plagiarism reports found.
             </td>
           </tr>
           {% endfor %}

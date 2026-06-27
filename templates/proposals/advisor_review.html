@@ -34,11 +34,14 @@
           </div>
         </div>
         {% if plagiarism_report.is_flagged %}
-        <div class="alert alert-danger mt-3 mb-0">
+        <div class="alert alert-danger mt-3 mb-2">
           <i class="bi bi-exclamation-triangle me-2"></i>
           High similarity detected — please review carefully before approving.
         </div>
         {% endif %}
+        <a href="{% url 'plagiarism:report_detail' plagiarism_report.pk %}" class="btn btn-sm btn-outline-secondary mt-2">
+          <i class="bi bi-zoom-in me-1"></i>View Full Comparison Report
+        </a>
       </div>
     </div>
     {% else %}
