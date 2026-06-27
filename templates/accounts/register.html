@@ -1,39 +1,51 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
-{% block title %}Register — ACT Thesis Repository{% endblock %}
+
+{% block title %}Register — ACT Research Management System{% endblock %}
 
 {% block auth_content %}
-<div class="auth-card-wrapper" style="max-width:700px">
+<div class="auth-card-wrapper auth-card-wide">
   <div class="auth-brand">
     <div class="auth-brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
-    <h1 class="auth-brand-name">ACT–CTRS</h1>
+    <h1 class="auth-brand-name">ACT–RMS</h1>
     <p class="auth-brand-sub">Create Your Account</p>
   </div>
 
   <div class="auth-card">
     <div class="auth-card-header">
       <h2>New User Registration</h2>
-      <p class="text-muted">Account requires administrator approval before access is granted.</p>
+      <p>Your account will require email verification and administrator approval before access is granted.</p>
     </div>
+
     <div class="auth-card-body">
+      {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+        {{ message|safe }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+      {% endif %}
+
       <div class="alert alert-info">
         <i class="bi bi-info-circle me-2"></i>
-        After registration, an administrator must approve your account. You will be notified by email.
+        <strong>Note:</strong> After registration, you must verify your email,
+        then an administrator will approve your account.
       </div>
+
       <form method="post" novalidate>
         {% csrf_token %}
         {% crispy form %}
       </form>
+
       <div class="auth-links mt-3">
-        Already have an account?
-        <a href="{% url 'accounts:login' %}">Sign In</a>
+        Already have an account? <a href="{% url 'accounts:login' %}">Sign In</a>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
 
 {% block extra_js %}
 <script src="/static/js/registration.js"></script>
-{% endblock %}
-
 {% endblock %}

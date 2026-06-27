@@ -1,15 +1,53 @@
 /* ============================================================
    Smart Registration — Username Suggestions, Password Strength,
-   Password Generator, Student ID Validation
+   Password Generator, Student ID Validation, Role-Based Toggle
    ============================================================ */
 
 document.addEventListener('DOMContentLoaded', function () {
 
-  const fullNameInput   = document.querySelector('input[name="first_name"]');
-  const lastNameInput   = document.querySelector('input[name="last_name"]');
-  const usernameInput   = document.querySelector('input[name="username"]');
-  const password1Input  = document.querySelector('input[name="password1"]');
-  const studentIdInput  = document.querySelector('input[name="student_id"]');
+  const fullNameInput   = document.getElementById('id_first_name');
+  const lastNameInput   = document.getElementById('id_last_name');
+  const usernameInput   = document.getElementById('id_username');
+  const password1Input  = document.getElementById('id_password1');
+  const studentIdInput  = document.getElementById('id_student_id');
+  const roleSelect      = document.getElementById('id_role');
+
+  /* ---------------------------------------------------------
+     ROLE-BASED STUDENT ID TOGGLE
+     --------------------------------------------------------- */
+  function findFieldWrapper(field) {
+    return (
+      field.closest('.col-md-6') ||
+      field.closest('.form-group') ||
+      field.closest('.mb-3') ||
+      field.parentElement
+    );
+  }
+
+  function toggleStudentIdVisibility() {
+    if (!roleSelect || !studentIdInput) {
+      console.warn('[registration.js] role select or student_id field not found on this page.');
+      return;
+    }
+    const wrapper = findFieldWrapper(studentIdInput);
+    const isStudent = roleSelect.value === 'student';
+
+    if (wrapper) {
+      wrapper.style.display = isStudent ? '' : 'none';
+    }
+    studentIdInput.required = isStudent;
+    if (!isStudent) {
+      studentIdInput.value = '';
+      studentIdInput.classList.remove('is-valid', 'is-invalid');
+      const fb = studentIdInput.parentNode.querySelector('.sid-feedback');
+      if (fb) fb.innerHTML = '';
+    }
+  }
+
+  if (roleSelect && studentIdInput) {
+    toggleStudentIdVisibility();  // run immediately on page load
+    roleSelect.addEventListener('change', toggleStudentIdVisibility);
+  }
 
   /* ---------------------------------------------------------
      USERNAME SUGGESTIONS
@@ -134,11 +172,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }, 500);
     });
 
-    // Format hint
-    const hint = document.createElement('small');
-    hint.className = 'text-muted d-block mt-1';
-    hint.innerHTML = 'Format: <code>NNN/PROGRAM-BX/YYYY</code> e.g. <code>001/BSC-B1/2022</code> — Programs: BSC, MSC, PHD';
-    studentIdInput.parentNode.appendChild(hint);
+    if (!studentIdInput.parentNode.querySelector('.sid-format-hint')) {
+      const hint = document.createElement('small');
+      hint.className = 'sid-format-hint text-muted d-block mt-1';
+      hint.innerHTML = 'Format: <code>NNN/PROGRAM-BX/YYYY</code> e.g. <code>001/BSC-B1/2022</code> — Programs: BSC, MSC, PHD';
+      studentIdInput.parentNode.appendChild(hint);
+    }
   }
 
   /* ---------------------------------------------------------
@@ -215,6 +254,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const password = this.value;
       const bar   = document.getElementById('password-strength-bar');
       const label = document.getElementById('password-strength-label');
+      if (!bar || !label) return;
 
       if (!password) {
         bar.style.width = '0%';
@@ -231,27 +271,31 @@ document.addEventListener('DOMContentLoaded', function () {
       updateRequirementChecklist(password);
     });
 
-    // Generate Strong Password button
-    const genBtn = document.createElement('button');
-    genBtn.type = 'button';
-    genBtn.className = 'btn btn-sm btn-outline-secondary mt-2';
-    genBtn.innerHTML = '<i class="bi bi-magic me-1"></i>Generate Strong Password';
-    password1Input.parentNode.appendChild(genBtn);
+    if (!document.getElementById('generate-password-btn')) {
+      const genBtn = document.createElement('button');
+      genBtn.type = 'button';
+      genBtn.id = 'generate-password-btn';
+      genBtn.className = 'btn btn-sm btn-outline-secondary mt-2';
+      genBtn.innerHTML = '<i class="bi bi-magic me-1"></i>Generate Strong Password';
+      password1Input.parentNode.appendChild(genBtn);
 
-    genBtn.addEventListener('click', function () {
-      const generated = generateStrongPassword();
-      password1Input.value = generated;
-      password1Input.type = 'text';
-      password1Input.dispatchEvent(new Event('input'));
+      genBtn.addEventListener('click', function () {
+        const generated = generateStrongPassword();
+        password1Input.value = generated;
+        password1Input.type = 'text';
+        password1Input.dispatchEvent(new Event('input'));
 
-      const password2Input = document.querySelector('input[name="password2"]');
-      if (password2Input) {
-        password2Input.value = generated;
-        password2Input.type = 'text';
-      }
+        const password2Input = document.getElementById('id_password2') || document.querySelector('input[name="password2"]');
+        if (password2Input) {
+          password2Input.value = generated;
+          password2Input.type = 'text';
+        }
 
-      showToast(`Generated password: ${generated} (copied below)`, 'success');
-    });
+        if (window.showToast) {
+          showToast(`Generated password: ${generated}`, 'success');
+        }
+      });
+    }
   }
 
   function generateStrongPassword(length = 16) {
@@ -271,31 +315,7 @@ document.addEventListener('DOMContentLoaded', function () {
       password += all[Math.floor(Math.random() * all.length)];
     }
 
-    // Shuffle
     return password.split('').sort(() => Math.random() - 0.5).join('');
   }
 
- /* ---------------------------------------------------------
-     SHOW/HIDE STUDENT ID BASED ON SELECTED ROLE
-     --------------------------------------------------------- */
-  const roleSelect = document.querySelector('select[name="role"]');
-  const studentIdField = document.querySelector('input[name="student_id"]');
-
-  function toggleStudentIdVisibility() {
-    if (!roleSelect || !studentIdField) return;
-    const wrapper = studentIdField.closest('.col-md-6') || studentIdField.parentElement;
-    if (roleSelect.value === 'student') {
-      wrapper.style.display = '';
-      studentIdField.required = true;
-    } else {
-      wrapper.style.display = 'none';
-      studentIdField.required = false;
-      studentIdField.value = '';
-    }
-  }
-
-  if (roleSelect) {
-    toggleStudentIdVisibility();   // run on page load too
-    roleSelect.addEventListener('change', toggleStudentIdVisibility);
-  }
 });
