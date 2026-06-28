@@ -1,6 +1,8 @@
 """
 proposals/forms.py
 Forms for proposal submission, review, and comment.
+ProposalSubmitForm now ONLY captures abstract + keywords —
+title / research_area / department come from the approved ResearchTopic.
 """
 
 import os
@@ -13,47 +15,38 @@ from .models import Proposal, ProposalVersion, ProposalReview, ProposalComment
 
 
 class ProposalSubmitForm(forms.ModelForm):
-    """Student submits a new proposal."""
+    """Title/research_area/department come from the approved topic — not editable here."""
 
     class Meta:
         model  = Proposal
-        fields = ["title", "abstract", "research_area", "keywords", "department"]
+        fields = ["abstract", "keywords"]
         widgets = {
-            "title":         forms.TextInput(attrs={"placeholder": "Full proposal title"}),
-            "abstract":      forms.Textarea(attrs={"rows": 5, "placeholder": "Research abstract (250-500 words)"}),
-            "research_area": forms.TextInput(attrs={"placeholder": "e.g. Machine Learning, Public Health"}),
-            "keywords":      forms.TextInput(attrs={"placeholder": "keyword1, keyword2, keyword3"}),
-            "department":    forms.Select(attrs={"class": "form-select"}),
+            "abstract": forms.Textarea(attrs={
+                "rows": 6,
+                "placeholder": "Expand your approved topic abstract into a full proposal (250-500+ words)"
+            }),
+            "keywords": forms.TextInput(attrs={"placeholder": "keyword1, keyword2, keyword3"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.helper = FormHelper()
-        self.helper.form_method = "post"
-        self.helper.form_enctype = "multipart/form-data"
+        self.helper.form_tag = False
         self.helper.layout = Layout(
-            HTML('<h5 class="text-primary mb-3"><i class="bi bi-file-text me-2"></i>Proposal Details</h5>'),
-            Field("title"),
+            HTML('<h5 class="text-primary mb-3"><i class="bi bi-file-text me-2"></i>Full Proposal Details</h5>'),
             Field("abstract"),
-            Row(
-                Column("research_area", css_class="col-md-6"),
-                Column("department",    css_class="col-md-6"),
-            ),
             Field("keywords"),
             HTML('<p class="text-muted small">Separate keywords with commas</p>'),
         )
 
 
 class ProposalFileForm(forms.ModelForm):
-    """Upload proposal file (new version)."""
-
     class Meta:
         model  = ProposalVersion
         fields = ["file", "change_summary"]
         widgets = {
             "change_summary": forms.Textarea(attrs={
-                "rows": 3,
-                "placeholder": "Describe what changed in this version (for v2+)"
+                "rows": 3, "placeholder": "Describe what changed in this version (for v2+)"
             }),
         }
 
@@ -63,16 +56,6 @@ class ProposalFileForm(forms.ModelForm):
         self.fields["change_summary"].required = is_revision
         self.fields["file"].widget.attrs.update({"class": "form-control"})
         self.fields["change_summary"].widget.attrs.update({"class": "form-control"})
-        self.helper = FormHelper()
-        self.helper.form_method = "post"
-        self.helper.form_enctype = "multipart/form-data"
-        self.helper.layout = Layout(
-            HTML('<h5 class="text-primary mb-3"><i class="bi bi-upload me-2"></i>Upload File</h5>'),
-            Field("file"),
-            HTML('<p class="text-muted small">Accepted: PDF, DOCX — Max 50MB</p>'),
-            Field("change_summary"),
-            Submit("submit", "Submit Proposal", css_class="btn btn-primary btn-lg w-100 mt-3"),
-        )
 
     def clean_file(self):
         file = self.cleaned_data.get("file")
@@ -88,17 +71,13 @@ class ProposalFileForm(forms.ModelForm):
 
 
 class ExaminerAssignmentForm(forms.Form):
-    """Admin assigns examiners to a proposal."""
     examiners = forms.ModelMultipleChoiceField(
-        queryset=None,
-        widget=forms.CheckboxSelectMultiple,
-        label="Select Examiners",
-        required=True,
+        queryset=None, widget=forms.CheckboxSelectMultiple,
+        label="Select Examiners", required=True,
     )
     deadline = forms.DateField(
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-        required=False,
-        label="Review Deadline (Optional)",
+        required=False, label="Review Deadline (Optional)",
     )
 
     def __init__(self, *args, **kwargs):
@@ -106,24 +85,16 @@ class ExaminerAssignmentForm(forms.Form):
         from accounts.models import User
         self.fields["examiners"].queryset = User.objects.filter(
             role__in=["internal_examiner", "external_examiner"],
-            is_active=True,
-            is_approved=True,
+            is_active=True, is_approved=True,
         )
 
 
 class ProposalReviewForm(forms.ModelForm):
-    """Examiner submits a formal review."""
-
     class Meta:
         model  = ProposalReview
         fields = [
-            "recommendation",
-            "summary_comments",
-            "strengths",
-            "weaknesses",
-            "required_corrections",
-            "optional_suggestions",
-            "score",
+            "recommendation", "summary_comments", "strengths", "weaknesses",
+            "required_corrections", "optional_suggestions", "score",
         ]
         widgets = {
             "recommendation":       forms.Select(attrs={"class": "form-select"}),
@@ -137,40 +108,26 @@ class ProposalReviewForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["strengths"].required            = False
-        self.fields["weaknesses"].required           = False
-        self.fields["required_corrections"].required = False
-        self.fields["optional_suggestions"].required = False
-        self.fields["score"].required                = False
+        for f in ["strengths", "weaknesses", "required_corrections", "optional_suggestions", "score"]:
+            self.fields[f].required = False
         self.helper = FormHelper()
-        self.helper.form_method = "post"
+        self.helper.form_tag = False
         self.helper.layout = Layout(
             HTML('<h5 class="text-primary mb-3">Review Decision</h5>'),
-            Row(
-                Column("recommendation", css_class="col-md-6"),
-                Column("score",          css_class="col-md-6"),
-            ),
+            Row(Column("recommendation", css_class="col-md-6"), Column("score", css_class="col-md-6")),
             HTML('<hr><h5 class="text-primary mb-3">Detailed Review</h5>'),
             Field("summary_comments"),
-            Row(
-                Column("strengths",  css_class="col-md-6"),
-                Column("weaknesses", css_class="col-md-6"),
-            ),
+            Row(Column("strengths", css_class="col-md-6"), Column("weaknesses", css_class="col-md-6")),
             Field("required_corrections"),
             Field("optional_suggestions"),
-            Submit("submit", "Submit Review", css_class="btn btn-primary btn-lg w-100 mt-3"),
         )
 
 
 class VerifyCorrectionsForm(forms.ModelForm):
-    """Examiner verifies that corrections were addressed."""
-
     class Meta:
         model  = ProposalReview
         fields = ["corrections_verified", "verification_notes"]
-        widgets = {
-            "verification_notes": forms.Textarea(attrs={"rows": 3}),
-        }
+        widgets = {"verification_notes": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -178,20 +135,12 @@ class VerifyCorrectionsForm(forms.ModelForm):
 
 
 class ProposalCommentForm(forms.ModelForm):
-    """Add a comment or reply."""
-
     class Meta:
         model  = ProposalComment
         fields = ["content", "is_private"]
-        widgets = {
-            "content": forms.Textarea(attrs={
-                "rows": 3,
-                "placeholder": "Write your comment here..."
-            }),
-        }
+        widgets = {"content": forms.Textarea(attrs={"rows": 3, "placeholder": "Write your comment here..."})}
 
     def __init__(self, user=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Only examiners/admin can make private comments
         if user and not (user.is_examiner or user.is_admin_role):
             del self.fields["is_private"]

@@ -1,8 +1,7 @@
 """
 proposals/models.py
-Full proposal lifecycle — submission, versioning,
-advisor gatekeeping, examiner assignment, review,
-comments, approval workflow.
+Full proposal lifecycle — research topic gate, submission, versioning,
+advisor gatekeeping, examiner assignment, review, comments, approval workflow.
 """
 
 import os
@@ -45,10 +44,16 @@ class Proposal(models.Model):
         RESUBMITTED               = "resubmitted",                _("Resubmitted")
         APPROVED                  = "approved",                   _("Approved")
         REJECTED                  = "rejected",                   _("Rejected")
-        # Legacy value — kept so old rows created before this update don't break
         SUBMITTED                 = "submitted",                  _("Submitted (legacy)")
 
-    # Core
+    # Research topic gate — nullable so existing rows aren't broken
+    topic = models.ForeignKey(
+        "topics.ResearchTopic",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="proposals",
+    )
+
     student = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -75,7 +80,6 @@ class Proposal(models.Model):
         db_index=True,
     )
 
-    # Examiner assignment
     examiners = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         through="ProposalExaminerAssignment",
@@ -84,7 +88,6 @@ class Proposal(models.Model):
         blank=True,
     )
 
-    # Advisor — assigned automatically at submission time
     advisor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -93,10 +96,8 @@ class Proposal(models.Model):
         limit_choices_to={"role": "advisor"},
     )
 
-    # Cached extracted text — used for plagiarism comparisons
     extracted_text = models.TextField(blank=True)
 
-    # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
@@ -119,9 +120,6 @@ class Proposal(models.Model):
     def get_absolute_url(self):
         return reverse("proposals:detail", kwargs={"pk": self.pk})
 
-    # ------------------------------------------------------------------
-    # Version helpers
-    # ------------------------------------------------------------------
     @property
     def current_version(self):
         return self.versions.order_by("-version_number").first()
@@ -135,9 +133,6 @@ class Proposal(models.Model):
         last = self.versions.order_by("-version_number").first()
         return last.version_number if last else 0
 
-    # ------------------------------------------------------------------
-    # Workflow stage helpers
-    # ------------------------------------------------------------------
     @property
     def is_with_advisor(self):
         return self.status in [
@@ -165,9 +160,6 @@ class Proposal(models.Model):
     def keyword_list(self):
         return [k.strip() for k in self.keywords.split(",") if k.strip()]
 
-    # ------------------------------------------------------------------
-    # Plagiarism helpers
-    # ------------------------------------------------------------------
     @property
     def proposal_plagiarism_report(self):
         return self.plagiarism_reports.order_by("-checked_at").first()
@@ -179,10 +171,6 @@ class Proposal(models.Model):
 
 
 class ProposalVersion(models.Model):
-    """
-    Each submission creates a new version.
-    Previous versions are NEVER overwritten — full history is kept.
-    """
     proposal = models.ForeignKey(
         Proposal,
         on_delete=models.CASCADE,
@@ -195,10 +183,7 @@ class ProposalVersion(models.Model):
     )
     file_size = models.PositiveIntegerField(default=0)
     file_type = models.CharField(max_length=10, blank=True)
-    change_summary = models.TextField(
-        blank=True,
-        help_text="What was changed in this version?"
-    )
+    change_summary = models.TextField(blank=True, help_text="What was changed in this version?")
     submitted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -228,35 +213,20 @@ class ProposalVersion(models.Model):
         super().save(*args, **kwargs)
 
 
-# ---------------------------------------------------------------------------
-# Advisor Review (gatekeeper — runs BEFORE examiners ever see the proposal)
-# ---------------------------------------------------------------------------
-
 class AdvisorReview(models.Model):
-    """
-    Advisor's gatekeeper review. Separate from ProposalReview (examiners).
-    """
-
     class Decision(models.TextChoices):
         APPROVED = "approved", _("Approved — Forward to Examiners")
         REVISION_REQUIRED = "revision_required", _("Revision Required")
 
-    proposal = models.ForeignKey(
-        Proposal, on_delete=models.CASCADE, related_name="advisor_reviews"
-    )
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, related_name="advisor_reviews")
     advisor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name="advisor_proposal_reviews"
     )
-    version = models.ForeignKey(
-        ProposalVersion, on_delete=models.CASCADE, related_name="advisor_reviews"
-    )
+    version = models.ForeignKey(ProposalVersion, on_delete=models.CASCADE, related_name="advisor_reviews")
     decision = models.CharField(max_length=25, choices=Decision.choices)
     comments = models.TextField(help_text="Feedback for the student")
-    plagiarism_acknowledged = models.BooleanField(
-        default=False,
-        help_text="Advisor confirms they reviewed the plagiarism report"
-    )
+    plagiarism_acknowledged = models.BooleanField(default=False)
     reviewed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -268,47 +238,26 @@ class AdvisorReview(models.Model):
         return f"Advisor review by {self.advisor.get_full_name()} — {self.proposal.title[:40]}"
 
 
-# ---------------------------------------------------------------------------
-# Examiner Assignment
-# ---------------------------------------------------------------------------
-
 class ProposalExaminerAssignment(models.Model):
-
     class Decision(models.TextChoices):
         PENDING = "pending", _("Pending")
         APPROVED = "approved", _("Approved")
         REVISION_REQUIRED = "revision_required", _("Revision Required")
         REJECTED = "rejected", _("Rejected")
 
-    proposal = models.ForeignKey(
-        Proposal,
-        on_delete=models.CASCADE,
-        related_name="examiner_assignments",
-    )
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, related_name="examiner_assignments")
     examiner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="proposal_assignments",
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="proposal_assignments"
     )
     assigned_at = models.DateTimeField(auto_now_add=True)
     assigned_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="assignments_made",
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="assignments_made"
     )
     is_active = models.BooleanField(default=True)
     has_reviewed = models.BooleanField(default=False)
-    decision = models.CharField(
-        max_length=25,
-        choices=Decision.choices,
-        default=Decision.PENDING,
-    )
+    decision = models.CharField(max_length=25, choices=Decision.choices, default=Decision.PENDING)
     reviewed_at = models.DateTimeField(null=True, blank=True)
-    deadline = models.DateField(
-        null=True, blank=True,
-        help_text="Deadline for submitting review"
-    )
+    deadline = models.DateField(null=True, blank=True)
 
     class Meta:
         unique_together = [("proposal", "examiner")]
@@ -316,64 +265,31 @@ class ProposalExaminerAssignment(models.Model):
         verbose_name_plural = "Examiner Assignments"
 
     def __str__(self):
-        return (
-            f"{self.examiner.get_full_name()} → "
-            f"{self.proposal.title[:40]}"
-        )
+        return f"{self.examiner.get_full_name()} → {self.proposal.title[:40]}"
 
-
-# ---------------------------------------------------------------------------
-# Examiner Review
-# ---------------------------------------------------------------------------
 
 class ProposalReview(models.Model):
-
     class Recommendation(models.TextChoices):
         APPROVED = "approved", _("Approved")
         MINOR_REVISION = "minor_revision", _("Minor Revision")
         MAJOR_REVISION = "major_revision", _("Major Revision")
         REJECTED = "rejected", _("Rejected")
 
-    proposal = models.ForeignKey(
-        Proposal,
-        on_delete=models.CASCADE,
-        related_name="reviews",
-    )
-    version = models.ForeignKey(
-        ProposalVersion,
-        on_delete=models.CASCADE,
-        related_name="reviews",
-    )
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, related_name="reviews")
+    version = models.ForeignKey(ProposalVersion, on_delete=models.CASCADE, related_name="reviews")
     examiner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="proposal_reviews",
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="proposal_reviews"
     )
-    recommendation = models.CharField(
-        max_length=25,
-        choices=Recommendation.choices,
-    )
-
+    recommendation = models.CharField(max_length=25, choices=Recommendation.choices)
     summary_comments = models.TextField(help_text="Overall summary of the proposal")
-    strengths = models.TextField(blank=True, help_text="What is done well?")
-    weaknesses = models.TextField(blank=True, help_text="Areas that need improvement")
-    required_corrections = models.TextField(
-        blank=True,
-        help_text="Specific corrections the student MUST make"
-    )
-    optional_suggestions = models.TextField(
-        blank=True,
-        help_text="Optional suggestions for improvement"
-    )
-    score = models.PositiveSmallIntegerField(
-        null=True, blank=True,
-        help_text="Score out of 100 (optional)"
-    )
-
+    strengths = models.TextField(blank=True)
+    weaknesses = models.TextField(blank=True)
+    required_corrections = models.TextField(blank=True)
+    optional_suggestions = models.TextField(blank=True)
+    score = models.PositiveSmallIntegerField(null=True, blank=True)
     corrections_verified = models.BooleanField(default=False)
     verified_at = models.DateTimeField(null=True, blank=True)
     verification_notes = models.TextField(blank=True)
-
     submitted_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -384,38 +300,19 @@ class ProposalReview(models.Model):
         unique_together = [("proposal", "version", "examiner")]
 
     def __str__(self):
-        return (
-            f"Review by {self.examiner.get_full_name()} — "
-            f"{self.proposal.title[:40]} v{self.version.version_number}"
-        )
+        return f"Review by {self.examiner.get_full_name()} — {self.proposal.title[:40]} v{self.version.version_number}"
 
-
-# ---------------------------------------------------------------------------
-# Proposal Comment
-# ---------------------------------------------------------------------------
 
 class ProposalComment(models.Model):
-    proposal = models.ForeignKey(
-        Proposal,
-        on_delete=models.CASCADE,
-        related_name="comments",
-    )
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, related_name="comments")
     author = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="proposal_comments",
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="proposal_comments"
     )
     parent = models.ForeignKey(
-        "self",
-        on_delete=models.CASCADE,
-        null=True, blank=True,
-        related_name="replies",
+        "self", on_delete=models.CASCADE, null=True, blank=True, related_name="replies"
     )
     content = models.TextField()
-    is_private = models.BooleanField(
-        default=False,
-        help_text="Private comments visible only to examiners and admin"
-    )
+    is_private = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

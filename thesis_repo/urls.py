@@ -16,7 +16,8 @@ urlpatterns = [
     path("defense/",  include("defense.urls",  namespace="defense")),
     path("progress/", include("progress.urls", namespace="progress")),  
     path("analytics/", include("analytics.urls", namespace="analytics")),
-    path("deadlines/", include("deadlines.urls", namespace="deadlines")),  
+    path("deadlines/", include("deadlines.urls", namespace="deadlines")), 
+    path("topics/", include("topics.urls", namespace="topics")),  
 
 ]
 

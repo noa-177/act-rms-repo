@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Select Topic{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Select a Topic to Submit a Proposal For</h1>
+</div>
+<div class="list-group">
+  {% for t in topics %}
+  <a href="{% url 'proposals:submit' %}?topic={{ t.pk }}" class="list-group-item list-group-item-action">
+    {{ t.title }}
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Review Topic{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'topics:list' %}">Topics</a></li>
+<li class="breadcrumb-item active">Review</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-clipboard-check me-2"></i>Review Research Topic</h1>
+  <p class="text-muted">{{ topic.title }} — {{ topic.student.get_full_name }}</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-body">
+        <p><strong class="small text-muted text-uppercase">Abstract</strong></p>
+        <p>{{ topic.abstract }}</p>
+        {% if topic.research_area %}
+        <p><strong class="small text-muted text-uppercase">Research Area</strong><br>{{ topic.research_area }}</p>
+        {% endif %}
+        {% if topic.keyword_list %}
+        <p><strong class="small text-muted text-uppercase">Keywords</strong></p>
+        {% for kw in topic.keyword_list %}
+        <span class="badge bg-primary bg-opacity-10 text-primary border me-1">{{ kw }}</span>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    {% if similar_matches %}
+    <div class="card mb-4 border-warning">
+      <div class="card-header bg-warning bg-opacity-25">
+        <h6 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Similar Research Found ({{ similar_matches|length }})</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for match in similar_matches %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <span class="badge {% if match.kind == 'thesis' %}bg-primary{% else %}bg-info text-dark{% endif %} mb-1">
+              {{ match.kind|title }}
+            </span>
+            <div class="small fw-semibold">{{ match.object.title|truncatechars:55 }}</div>
+            <small class="text-muted">By {{ match.owner.get_full_name|default:"Unknown" }}</small>
+          </div>
+          <span class="badge bg-warning text-dark">{{ match.score }}%</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <div class="alert alert-success"><i class="bi bi-check-circle me-2"></i>No similar research found.</div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Your Decision</h6></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Notes</label>
+            <textarea name="review_notes" class="form-control" rows="4"
+                      placeholder="Feedback or reason for decision..."></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" name="decision" value="approved" class="btn btn-success flex-fill">
+              <i class="bi bi-check-circle me-1"></i>Approve
+            </button>
+            <button type="submit" name="decision" value="rejected" class="btn btn-danger flex-fill">
+              <i class="bi bi-x-circle me-1"></i>Reject
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

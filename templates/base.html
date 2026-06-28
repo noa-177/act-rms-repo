@@ -96,12 +96,11 @@
     <li class="nav-section-label">My Research</li>
 
     <li class="sidebar-item">
-      <a href="{% url 'proposals:submit' %}"
-         class="sidebar-link {% if request.resolver_match.url_name == 'submit' %}active{% endif %}">
-        <i class="bi bi-plus-circle"></i> <span class="link-text">Submit Proposal</span>
+      <a href="{% url 'topics:list' %}"
+        class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
+        <i class="bi bi-lightbulb"></i> <span class="link-text">Research Topics</span>
       </a>
     </li>
-
     <li class="sidebar-item">
       <a href="{% url 'progress:my_progress' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'my_progress' %}active{% endif %}">
@@ -136,6 +135,16 @@
       </a>
     </li>
 
+    {% if user.is_admin_role or user.is_superuser or user_is_dept_head %}
+
+    <li class="sidebar-item">
+      <a href="{% url 'topics:list' %}"
+        class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
+        <i class="bi bi-clipboard-check"></i> <span class="link-text">Topic Approvals</span>
+      </a>
+    </li>
+    
+{% endif %}
     <li class="sidebar-item">
       <a href="{% url 'plagiarism:report_list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'plagiarism' %}active{% endif %}">
