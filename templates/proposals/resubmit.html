@@ -17,7 +17,8 @@
   <i class="bi bi-exclamation-triangle me-2"></i>
   You are submitting <strong>Version {{ proposal.latest_version_number|add:"1" }}</strong>.
   The previous version will be preserved in the version history.
-  Please make sure all required corrections have been addressed.
+  Please make sure all required corrections have been addressed —
+  check your <a href="{% url 'corrections:list' proposal.pk %}">Correction Items</a> list before resubmitting.
 </div>
 
 <div class="row justify-content-center">
@@ -27,6 +28,11 @@
         <form method="post" enctype="multipart/form-data" novalidate>
           {% csrf_token %}
           {% crispy file_form %}
+          <div class="d-grid mt-3">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="bi bi-upload me-2"></i>Submit Revised Version
+            </button>
+          </div>
         </form>
       </div>
     </div>

@@ -20,13 +20,18 @@
         <form method="post" novalidate>
           {% csrf_token %}
           {% crispy form %}
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="bi bi-send me-2"></i>Submit Review
+            </button>
+          </div>
         </form>
       </div>
     </div>
   </div>
 
   <div class="col-lg-4">
-    <div class="card">
+    <div class="card mb-3">
       <div class="card-header"><h6 class="mb-0">Proposal Info</h6></div>
       <ul class="list-group list-group-flush">
         <li class="list-group-item small">
@@ -42,6 +47,17 @@
           <strong>File Size:</strong> {{ version.file_size_mb }} MB
         </li>
       </ul>
+    </div>
+
+    <div class="card border-info">
+      <div class="card-body">
+        <h6 class="text-info"><i class="bi bi-lightbulb me-2"></i>Tip — Required Corrections</h6>
+        <p class="small text-muted mb-0">
+          List each correction on its own line, optionally numbered
+          (e.g. "1. Improve methodology"). Each line will become an
+          individually trackable item the student must respond to.
+        </p>
+      </div>
     </div>
   </div>
 </div>
