@@ -47,7 +47,8 @@ INSTALLED_APPS = [
     "progress.apps.ProgressConfig",
     "analytics.apps.AnalyticsConfig",
     "deadlines.apps.DeadlinesConfig",
-    "topics.apps.TopicsConfig",          # <-- THIS WAS MISSING
+    "topics.apps.TopicsConfig",
+    "corrections.apps.CorrectionsConfig",
 ]
 
 MIDDLEWARE = [

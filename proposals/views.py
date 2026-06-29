@@ -1,7 +1,8 @@
 """
 proposals/views.py
 Proposal lifecycle views — topic-gated submission, advisor review,
-examiner assignment, version history, comments.
+examiner assignment, version history, comments, and structured
+correction-item creation (Group 5).
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -25,6 +26,7 @@ from .forms import (
 from accounts.decorators import role_required, approved_required
 from accounts.models import ActivityLog
 from notifications.utils import notify, notify_bulk
+from corrections.utils import create_items_from_text
 
 
 # ---------------------------------------------------------------------------
@@ -34,11 +36,6 @@ from notifications.utils import notify, notify_bulk
 @login_required
 @approved_required
 def submit_proposal(request):
-    """
-    Requires an approved ResearchTopic, passed via ?topic=<pk>.
-    Title / research_area / department are pulled from the topic
-    and are NOT user-editable here — only abstract + keywords are.
-    """
     from topics.models import ResearchTopic
 
     topic_pk = request.GET.get("topic")
@@ -76,14 +73,14 @@ def submit_proposal(request):
     if request.method == "POST":
         if detail_form.is_valid() and file_form.is_valid():
             with transaction.atomic():
-                proposal              = detail_form.save(commit=False)
-                proposal.student      = request.user
-                proposal.topic        = topic
-                proposal.title        = topic.title
+                proposal               = detail_form.save(commit=False)
+                proposal.student       = request.user
+                proposal.topic         = topic
+                proposal.title         = topic.title
                 proposal.research_area = topic.research_area
-                proposal.department   = topic.department
-                proposal.status       = Proposal.Status.SUBMITTED_TO_ADVISOR
-                proposal.submitted_at = timezone.now()
+                proposal.department    = topic.department
+                proposal.status        = Proposal.Status.SUBMITTED_TO_ADVISOR
+                proposal.submitted_at  = timezone.now()
                 proposal.save()
 
                 uploaded_file           = file_form.cleaned_data["file"]
@@ -155,6 +152,11 @@ def submit_proposal(request):
 @login_required
 @role_required("advisor")
 def advisor_review_proposal(request, pk):
+    """
+    Advisor reviews a proposal BEFORE forwarding to examiners.
+    On "revision_required", the comments text is split into individual
+    trackable CorrectionItem rows (Group 5).
+    """
     proposal = get_object_or_404(Proposal, pk=pk, advisor=request.user)
 
     if not proposal.is_with_advisor:
@@ -174,7 +176,7 @@ def advisor_review_proposal(request, pk):
             return redirect("proposals:advisor_review", pk=pk)
 
         with transaction.atomic():
-            AdvisorReview.objects.create(
+            advisor_review = AdvisorReview.objects.create(
                 proposal=proposal, advisor=request.user, version=version,
                 decision=decision, comments=comments, plagiarism_acknowledged=ack,
             )
@@ -183,6 +185,16 @@ def advisor_review_proposal(request, pk):
                 else Proposal.Status.ADVISOR_REVISION_REQUIRED
             )
             proposal.save()
+
+            # --- Group 5: split comments into trackable correction items ---
+            if decision == "revision_required" and comments:
+                create_items_from_text(
+                    proposal=proposal,
+                    text=comments,
+                    raised_by=request.user,
+                    raised_by_role="advisor",
+                    advisor_review=advisor_review,
+                )
 
         if decision == "approved":
             notify(
@@ -212,7 +224,11 @@ def advisor_review_proposal(request, pk):
                 message=f"{request.user.get_full_name()} left feedback:\n\n{comments}",
                 link=proposal.get_absolute_url(), priority="high",
             )
-            messages.warning(request, "Revision request sent to student.")
+            messages.warning(
+                request,
+                "Revision request sent to student. Individual correction items "
+                "have been created for tracking."
+            )
 
         return redirect("proposals:detail", pk=pk)
 
@@ -300,6 +316,15 @@ def proposal_detail(request, pk):
     if is_examiner:
         my_assignment = proposal.examiner_assignments.filter(examiner=user, is_active=True).first()
 
+    # --- Group 5: correction items summary for the detail page ---
+    correction_items = proposal.correction_items.all()
+    correction_summary = {
+        "total":     correction_items.count(),
+        "pending":   correction_items.filter(status="pending").count(),
+        "addressed": correction_items.filter(status="addressed").count(),
+        "verified":  correction_items.filter(status="verified").count(),
+    }
+
     if request.method == "POST" and "post_comment" in request.POST:
         comment_form = ProposalCommentForm(user=user, data=request.POST)
         if comment_form.is_valid():
@@ -327,6 +352,7 @@ def proposal_detail(request, pk):
         "comment_form": comment_form, "assignments": assignments,
         "my_assignment": my_assignment, "is_student": is_student,
         "is_examiner": is_examiner, "is_advisor": is_advisor, "is_admin": is_admin,
+        "correction_summary": correction_summary,
     })
 
 
@@ -471,6 +497,11 @@ def assign_examiners(request, pk):
 @login_required
 @role_required("internal_examiner", "external_examiner")
 def submit_review(request, pk):
+    """
+    Examiner submits a formal review. If `required_corrections` text is
+    provided, it is split into individual trackable CorrectionItem rows
+    (Group 5), regardless of recommendation.
+    """
     proposal   = get_object_or_404(Proposal, pk=pk)
     assignment = get_object_or_404(
         ProposalExaminerAssignment, proposal=proposal, examiner=request.user, is_active=True
@@ -521,6 +552,17 @@ def submit_review(request, pk):
 
             proposal.save()
 
+            # --- Group 5: split required_corrections into trackable items ---
+            required_corrections = form.cleaned_data.get("required_corrections", "")
+            if required_corrections:
+                create_items_from_text(
+                    proposal=proposal,
+                    text=required_corrections,
+                    raised_by=request.user,
+                    raised_by_role="examiner",
+                    proposal_review=review,
+                )
+
         notify(
             recipient=proposal.student, notification_type="proposal_reviewed",
             title="Your Proposal Has Been Reviewed",
@@ -537,7 +579,7 @@ def submit_review(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Examiner — Verify Corrections
+# Examiner — Verify Corrections (existing, free-text-level verification)
 # ---------------------------------------------------------------------------
 
 @login_required

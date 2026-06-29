@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Verify Correction Item{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item"><a href="{% url 'corrections:list' item.proposal.pk %}">Correction Items</a></li>
+<li class="breadcrumb-item active">Verify</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-check-circle me-2"></i>Verify Correction Item #{{ item.order }}</h1>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header">
+        <span class="badge bg-secondary">{{ item.source_label }}</span>
+      </div>
+      <div class="card-body">
+        <strong class="small text-muted text-uppercase">Original Correction Requested</strong>
+        <p>{{ item.description }}</p>
+
+        <hr>
+        <strong class="small text-muted text-uppercase">Student's Response</strong>
+        <p class="mb-0">{{ item.student_response }}</p>
+        <small class="text-muted">Submitted {{ item.addressed_at|timesince }} ago</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Your Decision</h6></div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Notes</label>
+            <textarea name="verification_notes" class="form-control" rows="4"
+                      placeholder="Optional notes for the student..."></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" name="decision" value="verify" class="btn btn-success flex-fill">
+              <i class="bi bi-check-circle me-1"></i>Verify — Resolved
+            </button>
+            <button type="submit" name="decision" value="reopen" class="btn btn-warning flex-fill">
+              <i class="bi bi-arrow-repeat me-1"></i>Reopen — Not Satisfied
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Correction Items — {{ proposal.title|truncatechars:40 }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item"><a href="{% url 'proposals:detail' proposal.pk %}">{{ proposal.title|truncatechars:30 }}</a></li>
+<li class="breadcrumb-item active">Correction Items</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-list-check me-2"></i>Correction Items</h1>
+  <p class="text-muted">{{ proposal.title }}</p>
+</div>
+
+<!-- Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-4">
+    <div class="card stat-card text-center p-3 border-warning">
+      <div class="stat-value text-warning">{{ pending_count }}</div>
+      <div class="stat-label">Pending</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card stat-card text-center p-3 border-info">
+      <div class="stat-value text-info">{{ addressed_count }}</div>
+      <div class="stat-label">Addressed</div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card stat-card text-center p-3 border-success">
+      <div class="stat-value text-success">{{ verified_count }}</div>
+      <div class="stat-label">Verified</div>
+    </div>
+  </div>
+</div>
+
+{% if total > 0 %}
+<div class="progress mb-4" style="height:10px;border-radius:99px">
+  <div class="progress-bar bg-success" style="width:{% widthratio verified_count total 100 %}%"></div>
+  <div class="progress-bar bg-info" style="width:{% widthratio addressed_count total 100 %}%"></div>
+</div>
+{% endif %}
+
+{% for item in items %}
+<div class="card mb-3 {% if item.status == 'pending' %}border-warning{% elif item.status == 'addressed' %}border-info{% else %}border-success{% endif %}">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div class="d-flex align-items-start gap-3">
+        <span class="badge bg-secondary mt-1">#{{ item.order }}</span>
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="bi {{ item.status_icon }} text-{{ item.status_color }}"></i>
+            <span class="badge bg-{{ item.status_color }}">{{ item.get_status_display }}</span>
+            <small class="text-muted">{{ item.source_label }}</small>
+          </div>
+          <p class="mb-0">{{ item.description }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% if item.student_response %}
+    <div class="mt-3 p-3 bg-light rounded">
+      <strong class="small text-muted text-uppercase">Student Response</strong>
+      <p class="small mb-1 mt-1">{{ item.student_response }}</p>
+      <small class="text-muted">{{ item.addressed_at|timesince }} ago</small>
+    </div>
+    {% endif %}
+
+    {% if item.verification_notes %}
+    <div class="mt-2 p-3 bg-{% if item.status == 'verified' %}success{% else %}warning{% endif %} bg-opacity-10 rounded">
+      <strong class="small text-muted text-uppercase">Reviewer Notes</strong>
+      <p class="small mb-0 mt-1">{{ item.verification_notes }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="mt-3 d-flex gap-2">
+      {% if is_student and item.status == 'pending' %}
+      <a href="{% url 'corrections:respond' item.pk %}" class="btn btn-sm btn-primary">
+        <i class="bi bi-reply me-1"></i>Respond
+      </a>
+      {% endif %}
+
+      {% if is_student and item.status == 'addressed' %}
+      <span class="badge bg-info text-dark">Awaiting reviewer verification</span>
+      {% endif %}
+
+      {% if is_reviewer and item.status == 'addressed' %}
+      <a href="{% url 'corrections:verify' item.pk %}" class="btn btn-sm btn-success">
+        <i class="bi bi-check-circle me-1"></i>Verify
+      </a>
+      {% endif %}
+
+      {% if item.history.count > 0 %}
+      <button class="btn btn-sm btn-outline-secondary" type="button"
+              data-bs-toggle="collapse" data-bs-target="#history-{{ item.pk }}">
+        <i class="bi bi-clock-history me-1"></i>History ({{ item.history.count }})
+      </button>
+      {% endif %}
+    </div>
+
+    <!-- History -->
+    {% if item.history.count > 0 %}
+    <div class="collapse mt-3" id="history-{{ item.pk }}">
+      <ul class="list-group list-group-flush small">
+        {% for log in item.history.all %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span>
+            <span class="badge bg-secondary">{{ log.previous_status|title }}</span>
+            →
+            <span class="badge bg-{% if log.new_status == 'verified' %}success{% elif log.new_status == 'addressed' %}info{% else %}warning{% endif %}">
+              {{ log.new_status|title }}
+            </span>
+            by {{ log.changed_by.get_full_name|default:"System" }}
+            {% if log.notes %}— {{ log.notes|truncatechars:60 }}{% endif %}
+          </span>
+          <small class="text-muted">{{ log.changed_at|timesince }} ago</small>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-check2-all display-1"></i>
+  <h5 class="mt-3">No correction items yet</h5>
+  <p>Items will appear here automatically when a reviewer requests revisions.</p>
+</div>
+{% endfor %}
+
+{% endblock %}
