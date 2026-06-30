@@ -164,6 +164,67 @@
   </div>
 </div>
 
+<!-- Charts Row 4 — Group 6: Repository Analytics -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6 class="mb-0">
+          <i class="bi bi-lightbulb me-2"></i>Most Popular Research Areas
+        </h6>
+      </div>
+      <div class="card-body">
+        {% if has_research_area_data %}
+        <canvas id="researchAreaChart" height="220"></canvas>
+        {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-bar-chart display-4"></i>
+          <p class="mt-2 mb-0">No categorized thesis data yet. Assign a Research Category when uploading thesis records to populate this chart.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">
+          <i class="bi bi-trophy me-2"></i>Most Active Advisors
+        </h6>
+        {% if total_advisors %}
+        <a href="{% url 'proposals:workload_dashboard' %}" class="btn btn-xs btn-outline-primary">
+          Workload View
+        </a>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if has_advisor_data %}
+        <canvas id="topAdvisorsChart" height="220"></canvas>
+        <ul class="list-group list-group-flush mt-3">
+          {% for a in top_advisors %}
+          <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+            <div class="d-flex align-items-center gap-2">
+              <img src="{{ a.advisor.get_avatar_url }}" class="rounded-circle" width="28" height="28" style="object-fit:cover">
+              <span class="small fw-semibold">{{ a.advisor.get_full_name }}</span>
+            </div>
+            <div class="small text-muted">
+              {{ a.thesis_count }} thesis · {{ a.proposal_count }} proposals
+              <span class="badge bg-primary ms-1">{{ a.total }} total</span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="text-center text-muted py-5">
+          <i class="bi bi-people display-4"></i>
+          <p class="mt-2 mb-0">No advisor activity recorded yet — this fills in as theses are approved and proposals are assigned.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
@@ -235,5 +296,41 @@ new Chart(document.getElementById('proposalStatusChart'), {
   },
   options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
 });
+
+{% if has_research_area_data %}
+new Chart(document.getElementById('researchAreaChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ research_area_labels|safe }},
+    datasets: [{
+      data: {{ research_area_counts|safe }},
+      backgroundColor: {{ research_area_colors|safe }},
+      borderWidth: 2
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+{% endif %}
+
+{% if has_advisor_data %}
+new Chart(document.getElementById('topAdvisorsChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ top_advisor_labels|safe }},
+    datasets: [{
+      label: 'Total Advised',
+      data: {{ top_advisor_counts|safe }},
+      backgroundColor: 'rgba(124,58,237,0.7)',
+      borderRadius: 6
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+{% endif %}
 </script>
 {% endblock %}

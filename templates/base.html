@@ -49,7 +49,7 @@
 
     <li class="sidebar-item">
       <a href="{% url 'proposals:list' %}"
-         class="sidebar-link {% if request.resolver_match.namespace == 'proposals' %}active{% endif %}">
+         class="sidebar-link {% if request.resolver_match.namespace == 'proposals' and request.resolver_match.url_name == 'list' %}active{% endif %}">
         <i class="bi bi-file-earmark-text"></i> <span class="link-text">Proposals</span>
       </a>
     </li>
@@ -75,7 +75,7 @@
       </a>
     </li>
 
-    <!-- ===================== UPLOAD — admin / advisor / student ===================== -->
+    <!-- ===================== UPLOAD — admin / student ===================== -->
     {% if user.can_upload %}
     <li class="sidebar-item">
       <a href="{% url 'repository:thesis_upload' %}"
@@ -97,10 +97,11 @@
 
     <li class="sidebar-item">
       <a href="{% url 'topics:list' %}"
-        class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
+         class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
         <i class="bi bi-lightbulb"></i> <span class="link-text">Research Topics</span>
       </a>
     </li>
+
     <li class="sidebar-item">
       <a href="{% url 'progress:my_progress' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'my_progress' %}active{% endif %}">
@@ -135,20 +136,19 @@
       </a>
     </li>
 
-    {% if user.is_admin_role or user.is_superuser or user_is_dept_head %}
-
-    <li class="sidebar-item">
-      <a href="{% url 'topics:list' %}"
-        class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
-        <i class="bi bi-clipboard-check"></i> <span class="link-text">Topic Approvals</span>
-      </a>
-    </li>
-    
-{% endif %}
     <li class="sidebar-item">
       <a href="{% url 'plagiarism:report_list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'plagiarism' %}active{% endif %}">
         <i class="bi bi-shield-exclamation"></i> <span class="link-text">Plagiarism Reports</span>
+      </a>
+    </li>
+    {% endif %}
+
+    {% if user.is_admin_role or user.is_superuser or user_is_dept_head %}
+    <li class="sidebar-item">
+      <a href="{% url 'topics:list' %}"
+         class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
+        <i class="bi bi-clipboard-check"></i> <span class="link-text">Topic Approvals</span>
       </a>
     </li>
     {% endif %}
@@ -158,6 +158,13 @@
       <a href="{% url 'deadlines:list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'deadlines' and request.resolver_match.url_name == 'list' %}active{% endif %}">
         <i class="bi bi-calendar-event"></i> <span class="link-text">Manage Deadlines</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'proposals:workload_dashboard' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'workload_dashboard' %}active{% endif %}">
+        <i class="bi bi-bar-chart-steps"></i> <span class="link-text">Advisor Workload</span>
       </a>
     </li>
 

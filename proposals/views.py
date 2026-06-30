@@ -1,8 +1,8 @@
 """
 proposals/views.py
 Proposal lifecycle views — topic-gated submission, advisor review,
-examiner assignment, version history, comments, and structured
-correction-item creation (Group 5).
+examiner assignment, version history, comments, structured
+correction-item creation, and the admin Advisor Workload Dashboard.
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -152,11 +152,6 @@ def submit_proposal(request):
 @login_required
 @role_required("advisor")
 def advisor_review_proposal(request, pk):
-    """
-    Advisor reviews a proposal BEFORE forwarding to examiners.
-    On "revision_required", the comments text is split into individual
-    trackable CorrectionItem rows (Group 5).
-    """
     proposal = get_object_or_404(Proposal, pk=pk, advisor=request.user)
 
     if not proposal.is_with_advisor:
@@ -186,7 +181,6 @@ def advisor_review_proposal(request, pk):
             )
             proposal.save()
 
-            # --- Group 5: split comments into trackable correction items ---
             if decision == "revision_required" and comments:
                 create_items_from_text(
                     proposal=proposal,
@@ -284,6 +278,38 @@ def reassign_advisor(request, pk):
 
 
 # ---------------------------------------------------------------------------
+# Admin — Advisor Workload Dashboard (Group 6)
+# ---------------------------------------------------------------------------
+
+@login_required
+@role_required("admin")
+def advisor_workload_dashboard(request):
+    """
+    Admin-only oversight page showing every department's advisors and
+    their current workload, so the admin can spot overload before it
+    happens and intervene manually (unavailability, reassignment, etc.)
+    even though assignment itself is automatic.
+    """
+    from .workload import get_all_departments_workloads, MAX_RECOMMENDED_LOAD
+
+    dept_data = get_all_departments_workloads()
+
+    total_advisors   = sum(d["advisor_count"] for d in dept_data)
+    total_active     = sum(d["total_active"] for d in dept_data)
+    total_completed  = sum(d["total_completed"] for d in dept_data)
+    total_overloaded = sum(d["overloaded_count"] for d in dept_data)
+
+    return render(request, "proposals/workload_dashboard.html", {
+        "dept_data":        dept_data,
+        "total_advisors":   total_advisors,
+        "total_active":     total_active,
+        "total_completed":  total_completed,
+        "total_overloaded": total_overloaded,
+        "max_recommended":  MAX_RECOMMENDED_LOAD,
+    })
+
+
+# ---------------------------------------------------------------------------
 # Proposal Detail
 # ---------------------------------------------------------------------------
 
@@ -316,7 +342,6 @@ def proposal_detail(request, pk):
     if is_examiner:
         my_assignment = proposal.examiner_assignments.filter(examiner=user, is_active=True).first()
 
-    # --- Group 5: correction items summary for the detail page ---
     correction_items = proposal.correction_items.all()
     correction_summary = {
         "total":     correction_items.count(),
@@ -497,11 +522,6 @@ def assign_examiners(request, pk):
 @login_required
 @role_required("internal_examiner", "external_examiner")
 def submit_review(request, pk):
-    """
-    Examiner submits a formal review. If `required_corrections` text is
-    provided, it is split into individual trackable CorrectionItem rows
-    (Group 5), regardless of recommendation.
-    """
     proposal   = get_object_or_404(Proposal, pk=pk)
     assignment = get_object_or_404(
         ProposalExaminerAssignment, proposal=proposal, examiner=request.user, is_active=True
@@ -552,7 +572,6 @@ def submit_review(request, pk):
 
             proposal.save()
 
-            # --- Group 5: split required_corrections into trackable items ---
             required_corrections = form.cleaned_data.get("required_corrections", "")
             if required_corrections:
                 create_items_from_text(
@@ -579,7 +598,7 @@ def submit_review(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Examiner — Verify Corrections (existing, free-text-level verification)
+# Examiner — Verify Corrections (free-text-level verification)
 # ---------------------------------------------------------------------------
 
 @login_required
