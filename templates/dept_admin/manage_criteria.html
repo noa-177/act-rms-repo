@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Evaluation Criteria — {{ dept.name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:dashboard' %}">{{ dept.name }}</a></li>
+<li class="breadcrumb-item active">Evaluation Criteria</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">
+      <i class="bi bi-sliders me-2"></i>Evaluation Criteria — {{ dept.name }}
+    </h1>
+    <p class="page-subtitle">
+      Define how defenses are scored. Weights must sum to 100% for each program level.
+    </p>
+  </div>
+  <a href="{% url 'dept_admin:create_criterion' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-2"></i>New Criterion
+  </a>
+</div>
+
+<!-- Weight validation -->
+{% if bsc_total != 100 or msc_total != 100 %}
+<div class="alert alert-danger mb-4">
+  <i class="bi bi-exclamation-octagon me-2"></i>
+  <strong>Weight totals are incorrect:</strong>
+  BSC total = <strong>{{ bsc_total }}%</strong> &nbsp;|&nbsp;
+  MSC total = <strong>{{ msc_total }}%</strong>
+  — each must equal exactly 100%.
+</div>
+{% else %}
+<div class="alert alert-success mb-4">
+  <i class="bi bi-check-circle me-2"></i>
+  All criteria weights are correctly set to 100% for both BSC and MSC programs.
+</div>
+{% endif %}
+
+<!-- Weight summary bars -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="small fw-semibold">BSC Programs — Total Weight</span>
+          <span class="badge {% if bsc_total == 100 %}bg-success{% else %}bg-danger{% endif %}">
+            {{ bsc_total }}%
+          </span>
+        </div>
+        <div class="progress" style="height:8px">
+          <div class="progress-bar {% if bsc_total == 100 %}bg-success{% else %}bg-danger{% endif %}"
+               style="width:{{ bsc_total|default:0 }}%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="small fw-semibold">MSC Programs — Total Weight</span>
+          <span class="badge {% if msc_total == 100 %}bg-success{% else %}bg-danger{% endif %}">
+            {{ msc_total }}%
+          </span>
+        </div>
+        <div class="progress" style="height:8px">
+          <div class="progress-bar {% if msc_total == 100 %}bg-success{% else %}bg-danger{% endif %}"
+               style="width:{{ msc_total|default:0 }}%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Criteria Table -->
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Criterion Name</th>
+            <th>Description</th>
+            <th>Scope</th>
+            <th>Weight</th>
+            <th>Active</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in criteria %}
+          <tr {% if not c.is_active %}class="opacity-50"{% endif %}>
+            <td>{{ c.order }}</td>
+            <td><span class="small fw-semibold">{{ c.name }}</span></td>
+            <td><small class="text-muted">{{ c.description|truncatewords:10 }}</small></td>
+            <td>
+              <span class="badge
+                {% if c.applies_to == 'bsc' %}badge-bsc-cs
+                {% elif c.applies_to == 'msc' %}badge-msc-cs
+                {% else %}bg-secondary{% endif %}">
+                {{ c.get_applies_to_display }}
+              </span>
+            </td>
+            <td>
+              <span class="fw-bold text-stormy">{{ c.weight }}%</span>
+            </td>
+            <td>
+              {% if c.is_active %}
+              <span class="badge bg-success">Active</span>
+              {% else %}
+              <span class="badge bg-secondary">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'dept_admin:edit_criterion' c.pk %}"
+                 class="btn btn-xs btn-outline-primary">
+                <i class="bi bi-pencil"></i>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-5">
+              No criteria yet. <a href="{% url 'dept_admin:create_criterion' %}">Create one</a>
+              or run <code>python manage.py setup_programs</code>.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="table-light">
+          <tr>
+            <td colspan="4" class="text-end fw-semibold small">Weight Totals:</td>
+            <td colspan="3">
+              <span class="badge {% if bsc_total == 100 %}bg-success{% else %}bg-danger{% endif %} me-2">
+                BSC: {{ bsc_total }}%
+              </span>
+              <span class="badge {% if msc_total == 100 %}bg-success{% else %}bg-danger{% endif %}">
+                MSC: {{ msc_total }}%
+              </span>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Department Settings — {{ dept.name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:dashboard' %}">{{ dept.name }}</a></li>
+<li class="breadcrumb-item active">Settings</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-gear me-2"></i>{{ dept.name }} — Department Settings</h1>
+  <p class="page-subtitle">Customize scoring weights, grading thresholds, and evaluation criteria for your department.</p>
+</div>
+
+{% if not dept_settings.bsc_weights_valid or not dept_settings.msc_weights_valid %}
+<div class="alert alert-danger mb-4">
+  <i class="bi bi-exclamation-octagon me-2"></i>
+  <strong>Warning:</strong> Scoring weights do not sum to 100%.
+  BSC: {{ dept_settings.bsc_advisor_weight|add:dept_settings.bsc_examiner_weight }}% &nbsp;|&nbsp;
+  MSC: {{ dept_settings.msc_internal_weight|add:dept_settings.msc_external_weight }}%
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <!-- BSC Scoring -->
+      <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+          <span class="badge badge-bsc-cs">BSC</span>
+          <h6 class="mb-0">BSC Scoring Weights ({{ dept.code }})</h6>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info small">
+            <i class="bi bi-info-circle me-1"></i>
+            For BSC programs: <strong>Advisor Score × (Advisor %) + Examiner Score × (Examiner %) = Final Score</strong>
+            Both weights must sum to 100%.
+          </div>
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Advisor Weight (%)</label>
+              {{ form.bsc_advisor_weight }}
+              {% if form.bsc_advisor_weight.errors %}
+              <div class="text-danger small">{{ form.bsc_advisor_weight.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Examiner Weight (%)</label>
+              {{ form.bsc_examiner_weight }}
+              {% if form.bsc_examiner_weight.errors %}
+              <div class="text-danger small">{{ form.bsc_examiner_weight.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-2 d-flex align-items-end pb-1">
+              <div class="text-center">
+                <div class="fw-bold" id="bsc-total-display">—%</div>
+                <small class="text-muted">Total</small>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 form-check">
+            {{ form.bsc_external_required }}
+            <label class="form-check-label small" for="{{ form.bsc_external_required.id_for_label }}">
+              External examiner is mandatory for BSC defense
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- MSC Scoring -->
+      <div class="card mb-4">
+        <div class="card-header d-flex align-items-center gap-2">
+          <span class="badge badge-msc-cs">MSC</span>
+          <h6 class="mb-0">MSC Scoring Weights ({{ dept.code }})</h6>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info small">
+            <i class="bi bi-info-circle me-1"></i>
+            For MSC programs: <strong>IER Score × (Internal %) + EER Score × (External %) = Final Score</strong>
+            External examiner is always mandatory for MSC. Both weights must sum to 100%.
+          </div>
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Internal Examiner Weight (%)</label>
+              {{ form.msc_internal_weight }}
+              {% if form.msc_internal_weight.errors %}
+              <div class="text-danger small">{{ form.msc_internal_weight.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">External Examiner Weight (%)</label>
+              {{ form.msc_external_weight }}
+              {% if form.msc_external_weight.errors %}
+              <div class="text-danger small">{{ form.msc_external_weight.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-2 d-flex align-items-end pb-1">
+              <div class="text-center">
+                <div class="fw-bold" id="msc-total-display">—%</div>
+                <small class="text-muted">Total</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grading Scale -->
+      <div class="card mb-4">
+        <div class="card-header"><h6 class="mb-0">Grading Scale (Minimum % for each grade)</h6></div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label fw-semibold text-success">Excellent (%)</label>
+              {{ form.grade_excellent_min }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold text-primary">Very Good (%)</label>
+              {{ form.grade_very_good_min }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold text-info">Good (%)</label>
+              {{ form.grade_good_min }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold text-warning">Satisfactory (%)</label>
+              {{ form.grade_satisfactory_min }}
+            </div>
+          </div>
+          <p class="text-muted small mt-2 mb-0">
+            Scores below Satisfactory minimum are graded as <strong>Fail</strong>.
+          </p>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg">
+        <i class="bi bi-save me-2"></i>Save Department Settings
+      </button>
+    </form>
+  </div>
+
+  <div class="col-lg-4">
+    <!-- Current Settings Summary -->
+    <div class="card mb-4">
+      <div class="card-header"><h6 class="mb-0">Current Grading Scale</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="badge bg-success">Excellent</span>
+          <small>≥ {{ dept_settings.grade_excellent_min }}%</small>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="badge bg-primary">Very Good</span>
+          <small>{{ dept_settings.grade_very_good_min }}% – {{ dept_settings.grade_excellent_min|add:"-0.1" }}%</small>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="badge bg-info text-dark">Good</span>
+          <small>{{ dept_settings.grade_good_min }}% – {{ dept_settings.grade_very_good_min|add:"-0.1" }}%</small>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="badge bg-warning text-dark">Satisfactory</span>
+          <small>{{ dept_settings.grade_satisfactory_min }}% – {{ dept_settings.grade_good_min|add:"-0.1" }}%</small>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="badge bg-danger">Fail</span>
+          <small>< {{ dept_settings.grade_satisfactory_min }}%</small>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">Also Customizable</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item">
+          <a href="{% url 'dept_admin:manage_chapters' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+            <i class="bi bi-journals text-stormy"></i>
+            <div>
+              <div class="small fw-semibold">Chapter Templates</div>
+              <small class="text-muted">Edit required chapters and descriptions</small>
+            </div>
+          </a>
+        </li>
+        <li class="list-group-item">
+          <a href="{% url 'dept_admin:manage_criteria' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+            <i class="bi bi-sliders text-stormy"></i>
+            <div>
+              <div class="small fw-semibold">Evaluation Criteria</div>
+              <small class="text-muted">Edit defense evaluation criteria and weights</small>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateTotals() {
+  const bscA = parseFloat(document.querySelector('[name="bsc_advisor_weight"]').value) || 0;
+  const bscE = parseFloat(document.querySelector('[name="bsc_examiner_weight"]').value) || 0;
+  const mscI = parseFloat(document.querySelector('[name="msc_internal_weight"]').value) || 0;
+  const mscE = parseFloat(document.querySelector('[name="msc_external_weight"]').value) || 0;
+
+  const bscTotal = document.getElementById('bsc-total-display');
+  const mscTotal = document.getElementById('msc-total-display');
+
+  bscTotal.textContent = (bscA + bscE).toFixed(1) + '%';
+  bscTotal.className = Math.abs((bscA + bscE) - 100) < 0.01 ? 'fw-bold text-success' : 'fw-bold text-danger';
+
+  mscTotal.textContent = (mscI + mscE).toFixed(1) + '%';
+  mscTotal.className = Math.abs((mscI + mscE) - 100) < 0.01 ? 'fw-bold text-success' : 'fw-bold text-danger';
+}
+
+document.querySelectorAll('input[type="number"]').forEach(i => i.addEventListener('input', updateTotals));
+updateTotals();
+</script>
+{% endblock %}

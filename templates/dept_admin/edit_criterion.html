@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{% if criterion %}Edit{% else %}New{% endif %} Criterion — {{ dept.name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:dashboard' %}">{{ dept.name }}</a></li>
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:manage_criteria' %}">Evaluation Criteria</a></li>
+<li class="breadcrumb-item active">{% if criterion %}Edit{% else %}New{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    {% if criterion %}
+    <i class="bi bi-pencil me-2"></i>Edit: {{ criterion.name }}
+    {% else %}
+    <i class="bi bi-plus-circle me-2"></i>New Evaluation Criterion
+    {% endif %}
+  </h1>
+  <p class="page-subtitle">{{ dept.name }} Department</p>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body p-4">
+
+        <div class="alert alert-info small mb-4">
+          <i class="bi bi-info-circle me-2"></i>
+          All active criteria for a given program level (BSC or MSC) must sum to exactly 100%.
+          This criterion will be department-specific to <strong>{{ dept.name }}</strong>.
+        </div>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Criterion Name <span class="required-indicator">*</span>
+            </label>
+            {{ form.name }}
+            {% if form.name.errors %}
+            <div class="invalid-feedback d-block">{{ form.name.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description</label>
+            {{ form.description }}
+            <div class="form-text">
+              Shown to examiners as guidance on what to evaluate for this criterion.
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">
+                Weight (%) <span class="required-indicator">*</span>
+              </label>
+              {{ form.weight }}
+              <div class="form-text">0–100. All active criteria must sum to 100%.</div>
+              {% if form.weight.errors %}
+              <div class="invalid-feedback d-block">{{ form.weight.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Applies To</label>
+              {{ form.applies_to }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Display Order</label>
+              {{ form.order }}
+            </div>
+          </div>
+
+          <div class="form-check mb-4">
+            {{ form.is_active }}
+            <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+              Active — include in defense scoring
+            </label>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">
+              <i class="bi bi-save me-2"></i>
+              {% if criterion %}Save Changes{% else %}Create Criterion{% endif %}
+            </button>
+            <a href="{% url 'dept_admin:manage_criteria' %}"
+               class="btn btn-outline-secondary flex-fill">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reference -->
+  {% if dept.code == 'BA' %}
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><h6 class="mb-0">BA Evaluation Form Reference</h6></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Title</span><span class="fw-bold">5%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Introduction</span><span class="fw-bold">10%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Project Concept</span><span class="fw-bold">15%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Methods</span><span class="fw-bold">20%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Project Preparation</span><span class="fw-bold">25%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Conclusions & Recommendations</span><span class="fw-bold">10%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Presentation Skills</span><span class="fw-bold">5%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Confidence in Subject</span><span class="fw-bold">5%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span>Ability to Respond</span><span class="fw-bold">5%</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between fw-bold">
+          <span>Total</span><span class="text-success">100%</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

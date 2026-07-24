@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Submit {% if package_type == 'phase1' %}Phase 1{% else %}Final{% endif %} Package{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'chapters:overview' %}">My Chapters</a></li>
+<li class="breadcrumb-item active">Submit Package</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-upload me-2"></i>
+    Submit
+    {% if package_type == 'phase1' %}Phase 1 Package (Chapters 1–4){% else %}Final Documentation Package{% endif %}
+  </h1>
+  <p class="text-muted">{{ proposal.title }}</p>
+</div>
+
+<div class="alert alert-info">
+  <i class="bi bi-info-circle me-2"></i>
+  Upload all required chapter files at once. Only <strong>PDF</strong> and <strong>DOCX</strong>
+  files are accepted (max 50 MB each). Your advisor will review all chapters together.
+</div>
+
+{% if existing %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  This is <strong>Version {{ existing.version|add:"1" }}</strong> of your package.
+  For chapters where you leave the file blank, the previously submitted file will be reused.
+</div>
+{% endif %}
+
+<!-- Top-level form errors -->
+{% if form.errors or form.non_field_errors %}
+<div class="alert alert-danger">
+  <i class="bi bi-exclamation-triangle me-2"></i><strong>Please fix the following:</strong>
+  <ul class="mb-0 mt-2">
+    {% for field in form %}
+      {% for error in field.errors %}
+      <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+      {% endfor %}
+    {% endfor %}
+    {% for error in form.non_field_errors %}
+    <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+
+          {% for template in templates %}
+          <div class="mb-4 p-3 border rounded {% if template.is_required %}border-primary{% endif %}">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <label class="form-label fw-bold mb-0">
+                {{ template.title }}
+                {% if template.is_required %}<span class="text-danger ms-1">*</span>{% endif %}
+              </label>
+              <span class="badge bg-{% if template.is_required %}primary{% else %}secondary{% endif %}">
+                {% if template.is_required %}Required{% else %}Optional{% endif %}
+              </span>
+            </div>
+
+            {% if template.description %}
+            <small class="text-muted d-block mb-2">{{ template.description }}</small>
+            {% endif %}
+
+            <input type="file"
+                   name="chapter_{{ template.pk }}"
+                   class="form-control"
+                   accept=".pdf,.docx">
+
+            <div class="form-text">
+              <i class="bi bi-file-earmark me-1"></i>PDF or DOCX only, max 50 MB.
+              {% if existing %}
+                Leave blank to reuse the previously uploaded file for this chapter.
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Notes to Advisor</label>
+            <textarea name="student_notes" class="form-control" rows="3"
+                      placeholder="Optional — anything your advisor should know about this submission..."></textarea>
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="bi bi-send me-2"></i>Submit Package for Advisor Review
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

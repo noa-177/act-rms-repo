@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Dean's Dashboard — ACT Research System{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Dean's Dashboard</li>{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+  <div>
+    <h1 class="page-title"><i class="bi bi-building me-2"></i>Dean's Dashboard</h1>
+    <p class="page-subtitle">Overview of all academic departments</p>
+  </div>
+  <a href="{% url 'dept_admin:dean_dept_heads' %}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-person-badge me-1"></i>Manage Department Heads
+  </a>
+</div>
+
+<!-- System-wide Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2">
+    <div class="stat-card accent-slate text-center">
+      <div class="stat-value">{{ total_dept_heads }}</div>
+      <div class="stat-label">Dept Heads</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card accent-blue text-center">
+      <div class="stat-value">{{ total_students }}</div>
+      <div class="stat-label">Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card accent-green text-center">
+      <div class="stat-value">{{ total_advisors }}</div>
+      <div class="stat-label">Advisors</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card accent-amber text-center">
+      <div class="stat-value">{{ total_proposals }}</div>
+      <div class="stat-label">Proposals</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card accent-blue text-center">
+      <div class="stat-value">{{ total_theses }}</div>
+      <div class="stat-label">Published Thesis</div>
+    </div>
+  </div>
+</div>
+
+<!-- Department Cards (side by side) -->
+<div class="row g-4 mb-4">
+  {% for dd in dept_data %}
+  <div class="col-md-6">
+    <div class="card h-100 {% if dd.dept.code == 'CS' %}card-cs{% else %}card-ba{% endif %}">
+      <div class="{% if dd.dept.code == 'CS' %}dept-header-cs{% else %}dept-header-ba{% endif %} p-4">
+        <h5 class="text-white fw-bold mb-1">
+          <i class="bi bi-building me-2"></i>{{ dd.dept.name }}
+        </h5>
+        <p class="text-white opacity-75 small mb-0">BSC-{{ dd.dept.code }} &amp; MSC-{{ dd.dept.code }}</p>
+        <div class="mt-2">
+          <span style="font-size:0.72rem;background:rgba(255,255,255,0.2);color:white;padding:3px 10px;border-radius:20px">
+            Advisor {{ dd.dept_settings.bsc_advisor_weight }}% + Examiner {{ dd.dept_settings.bsc_examiner_weight }}% (BSC)
+          </span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-3 text-center">
+          <div class="col-4">
+            <div class="p-3 rounded-3" style="background:var(--soft-fog)">
+              <div class="fw-bold h4 mb-0 text-stormy">{{ dd.student_count }}</div>
+              <small class="text-muted">Students</small>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-3" style="background:var(--soft-fog)">
+              <div class="fw-bold h4 mb-0" style="color:var(--success)">{{ dd.approved_proposals }}</div>
+              <small class="text-muted">Approved</small>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-3" style="background:var(--soft-fog)">
+              <div class="fw-bold h4 mb-0 text-deep">{{ dd.thesis_count }}</div>
+              <small class="text-muted">Published</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <small class="text-muted">Department Head</small>
+          {% if dd.dept_head %}
+          <div class="d-flex align-items-center gap-2">
+            <img src="{{ dd.dept_head.get_avatar_url }}" class="rounded-circle"
+                 width="24" height="24" style="object-fit:cover">
+            <small class="fw-semibold">{{ dd.dept_head.get_full_name }}</small>
+          </div>
+          {% else %}
+          <span class="badge bg-danger">Not Assigned</span>
+          {% endif %}
+        </div>
+
+        {% if dd.pending_users > 0 %}
+        <div class="alert alert-warning py-2 small mb-2">
+          <i class="bi bi-person-exclamation me-1"></i>
+          {{ dd.pending_users }} user(s) pending approval
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Department Heads Management -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>Current Department Heads</h6>
+    <a href="{% url 'dept_admin:dean_dept_heads' %}" class="btn btn-xs btn-outline-primary">Manage</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for dh in dept_heads %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ dh.get_avatar_url }}" class="rounded-circle"
+                     width="32" height="32" style="object-fit:cover">
+                <div>
+                  <div class="small fw-semibold">{{ dh.get_full_name }}</div>
+                </div>
+              </div>
+            </td>
+            <td><small class="text-muted">{{ dh.email }}</small></td>
+            <td>
+              <span class="badge {% if dh.department.code == 'CS' %}badge-bsc-cs{% else %}badge-bsc-ba{% endif %}">
+                {{ dh.department.name }}
+              </span>
+            </td>
+            <td>
+              {% if dh.is_approved %}
+              <span class="badge bg-success">Active</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">Pending</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">
+              No department heads assigned.
+              <a href="{% url 'dept_admin:dean_dept_heads' %}">Assign one now</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

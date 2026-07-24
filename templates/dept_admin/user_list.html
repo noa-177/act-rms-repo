@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Department Users — {{ dept.name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:dashboard' %}">{{ dept.name }}</a></li>
+<li class="breadcrumb-item active">Users</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">
+      <i class="bi bi-people-fill me-2"></i>{{ dept.name }} — Users
+    </h1>
+    <p class="page-subtitle">Manage students, advisors, and examiners in your department</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="d-flex flex-wrap gap-3 align-items-end">
+      <div>
+        <label class="form-label small text-muted mb-1">Filter by Role</label>
+        <select name="role" class="form-select form-select-sm" style="min-width:180px"
+                onchange="this.form.submit()">
+          <option value="">All Roles</option>
+          {% for val, label in role_choices %}
+          {% if val not in 'admin,dean,dept_head' %}
+          <option value="{{ val }}" {% if active_role == val %}selected{% endif %}>
+            {{ label }}
+          </option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label small text-muted mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm" style="min-width:150px"
+                onchange="this.form.submit()">
+          <option value="">All</option>
+          <option value="pending" {% if active_status == 'pending' %}selected{% endif %}>Pending Approval</option>
+          <option value="active"  {% if active_status == 'active'  %}selected{% endif %}>Active</option>
+        </select>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-funnel me-1"></i>Filter
+        </button>
+        <a href="{% url 'dept_admin:user_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Users Table -->
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Program / Student ID</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ u.get_avatar_url }}" class="rounded-circle"
+                     width="36" height="36" style="object-fit:cover">
+                <div>
+                  <div class="small fw-semibold">{{ u.get_full_name|default:u.username }}</div>
+                  <small class="text-muted">@{{ u.username }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge
+                {% if u.role == 'advisor' %}badge-role-advisor
+                {% elif u.is_examiner %}badge-role-examiner
+                {% else %}badge-role-student{% endif %}">
+                {{ u.get_role_display }}
+              </span>
+            </td>
+            <td>
+              {% if u.student_id %}
+              <code class="small">{{ u.student_id }}</code>
+              <div>
+                <span class="badge
+                  {% if u.program_type == 'bsc_cs' %}badge-bsc-cs
+                  {% elif u.program_type == 'bsc_ba' %}badge-bsc-ba
+                  {% elif u.program_type == 'msc_cs' %}badge-msc-cs
+                  {% elif u.program_type == 'msc_ba' %}badge-msc-ba
+                  {% else %}bg-secondary{% endif %}" style="font-size:0.65rem">
+                  {{ u.program_label|default:"—" }}
+                </span>
+              </div>
+              {% else %}
+              <span class="text-muted small">—</span>
+              {% endif %}
+            </td>
+            <td><small class="text-muted">{{ u.email }}</small></td>
+            <td>
+              {% if u.is_approved and u.is_email_verified %}
+              <span class="badge bg-success">Active</span>
+              {% elif not u.is_email_verified %}
+              <span class="badge bg-warning text-dark">Email Unverified</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">Pending Approval</span>
+              {% endif %}
+            </td>
+            <td><small class="text-muted">{{ u.date_joined|date:"M d, Y" }}</small></td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{% url 'accounts:user_list' %}?search={{ u.email }}"
+                   class="btn btn-xs btn-outline-primary" title="View">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <form method="post" action="{% url 'dept_admin:approve_user' u.pk %}"
+                      class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit"
+                          class="btn btn-xs {% if u.is_approved %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                          title="{% if u.is_approved %}Suspend{% else %}Approve{% endif %}"
+                          data-confirm="{% if u.is_approved %}Suspend {{ u.get_full_name }}?{% else %}Approve {{ u.get_full_name }}?{% endif %}">
+                    <i class="bi {% if u.is_approved %}bi-pause-circle{% else %}bi-check-circle{% endif %}"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-5">
+              <i class="bi bi-people display-4 d-block mb-2"></i>
+              No users found for the selected filters.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

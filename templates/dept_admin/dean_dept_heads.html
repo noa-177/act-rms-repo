@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Department Heads — Dean's Office{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:dean_dashboard' %}">Dean's Dashboard</a></li>
+<li class="breadcrumb-item active">Department Heads</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-person-badge me-2"></i>Manage Department Heads
+  </h1>
+  <p class="page-subtitle">
+    Assign users as department heads for CS and BA.
+    Each department should have exactly one active department head.
+  </p>
+</div>
+
+<!-- Current Department Heads -->
+<div class="row g-4 mb-4">
+  {% for dept in departments %}
+  <div class="col-md-6">
+    {% with head=dept_heads|dictsort:"department.code"|first %}
+    <div class="card {% if dept.code == 'CS' %}card-cs{% else %}card-ba{% endif %}">
+      <div class="{% if dept.code == 'CS' %}dept-header-cs{% else %}dept-header-ba{% endif %} p-4">
+        <h5 class="text-white fw-bold mb-0">
+          <i class="bi bi-building me-2"></i>{{ dept.name }}
+        </h5>
+        <small class="text-white opacity-75">{{ dept.code }}</small>
+      </div>
+      <div class="card-body">
+        {% for dh in dept_heads %}
+        {% if dh.department == dept %}
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3"
+             style="background:var(--soft-fog)">
+          <img src="{{ dh.get_avatar_url }}" class="rounded-circle"
+               width="48" height="48" style="object-fit:cover">
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ dh.get_full_name }}</div>
+            <div class="small text-muted">{{ dh.email }}</div>
+            <span class="badge badge-role-dept-head mt-1">Department Head</span>
+          </div>
+          {% if dh.is_approved %}
+          <span class="badge bg-success">Active</span>
+          {% else %}
+          <span class="badge bg-warning text-dark">Pending</span>
+          {% endif %}
+        </div>
+        {% endif %}
+        {% empty %}
+        {% endfor %}
+        {% if not dept_heads %}
+        <div class="text-center text-muted py-3">
+          <i class="bi bi-person-x fs-1 d-block mb-2"></i>
+          No department head assigned
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endwith %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Assign New Dept Head -->
+<div class="card mb-4">
+  <div class="card-header">
+    <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Assign Department Head</h5>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-warning small">
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      Assigning a new department head will automatically demote the current one
+      back to their previous role (Advisor).
+    </div>
+    <form method="post" action="{% url 'dept_admin:dean_assign' %}">
+      {% csrf_token %}
+      <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label fw-semibold">Select User</label>
+          <select name="user_pk" class="form-select" required>
+            <option value="">— Choose a user —</option>
+            {% for u in all_users %}
+            <option value="{{ u.pk }}">
+              {{ u.get_full_name }} ({{ u.email }})
+              {% if u.department %}— {{ u.department.code }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Department</label>
+          <select name="dept_pk" class="form-select" required>
+            <option value="">— Choose department —</option>
+            {% for d in departments %}
+            <option value="{{ d.pk }}">{{ d.name }} ({{ d.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-primary w-100"
+                  data-confirm="Are you sure you want to assign this user as Department Head?">
+            <i class="bi bi-check-circle me-2"></i>Assign
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- All Dept Heads Table -->
+<div class="card">
+  <div class="card-header"><h6 class="mb-0">All Department Heads (History)</h6></div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for dh in dept_heads %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img src="{{ dh.get_avatar_url }}" class="rounded-circle"
+                     width="28" height="28" style="object-fit:cover">
+                <span class="small fw-semibold">{{ dh.get_full_name }}</span>
+              </div>
+            </td>
+            <td><small class="text-muted">{{ dh.email }}</small></td>
+            <td>
+              <span class="badge {% if dh.department.code == 'CS' %}badge-bsc-cs{% else %}badge-bsc-ba{% endif %}">
+                {{ dh.department.name }}
+              </span>
+            </td>
+            <td>
+              {% if dh.is_approved %}
+              <span class="badge bg-success">Active</span>
+              {% else %}
+              <span class="badge bg-warning text-dark">Inactive</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">No department heads assigned yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

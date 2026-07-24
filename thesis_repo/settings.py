@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     "deadlines.apps.DeadlinesConfig",
     "topics.apps.TopicsConfig",
     "corrections.apps.CorrectionsConfig",
+    "chapters.apps.ChaptersConfig", 
+    "dept_admin.apps.DeptAdminConfig",
 ]
 
 MIDDLEWARE = [

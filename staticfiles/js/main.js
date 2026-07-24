@@ -1,19 +1,20 @@
 /* ============================================================
-   ACT-CTRS Main JavaScript
-   American College of Technology — Thesis Repository System
+   ACT-RMS Main JavaScript — Final Version (sidebar collapse fixed)
    ============================================================ */
 
 'use strict';
 
-/* ============================================================
-   SIDEBAR TOGGLE
-   ============================================================ */
 document.addEventListener('DOMContentLoaded', function () {
 
-  const sidebar        = document.getElementById('sidebar');
-  const toggleBtn      = document.getElementById('sidebar-toggle');
-  const overlay        = document.getElementById('sidebar-overlay');
-  const mainContent    = document.getElementById('main-content');
+  /* ============================================================
+     SIDEBAR TOGGLE — mobile slide-in + desktop collapse
+     ============================================================ */
+  const sidebar     = document.getElementById('sidebar');
+  const toggleBtn   = document.getElementById('sidebar-toggle');
+  const overlay     = document.getElementById('sidebar-overlay');
+  const mainContent = document.getElementById('main-content');
+
+  function isMobile() { return window.innerWidth <= 768; }
 
   function openSidebar() {
     if (!sidebar) return;
@@ -27,93 +28,49 @@ document.addEventListener('DOMContentLoaded', function () {
     if (overlay) overlay.classList.remove('active');
   }
 
-  function isMobile() {
-    return window.innerWidth <= 768;
-  }
-
   if (toggleBtn) {
     toggleBtn.addEventListener('click', function () {
       if (isMobile()) {
         sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
       } else {
-        // Desktop: collapse/expand
+        // Desktop — collapse to icon-only rail
         sidebar.classList.toggle('collapsed');
-        if (mainContent) {
-          mainContent.classList.toggle('sidebar-collapsed');
-        }
+        if (mainContent) mainContent.classList.toggle('sidebar-collapsed');
       }
     });
   }
 
-  if (overlay) {
-    overlay.addEventListener('click', closeSidebar);
-  }
+  if (overlay) overlay.addEventListener('click', closeSidebar);
 
-  // Close sidebar on mobile when a link is clicked
   document.querySelectorAll('.sidebar-link').forEach(function (link) {
     link.addEventListener('click', function () {
       if (isMobile()) closeSidebar();
     });
   });
 
-  // Handle window resize
   window.addEventListener('resize', function () {
-    if (!isMobile()) {
-      closeSidebar();
-    }
+    if (!isMobile()) closeSidebar();
   });
 
   /* ============================================================
-     AUTO-DISMISS ALERTS
+     AUTO-DISMISS ALERTS after 6 seconds
      ============================================================ */
   document.querySelectorAll('.alert.alert-dismissible').forEach(function (alert) {
     setTimeout(function () {
       const bsAlert = bootstrap.Alert.getOrCreateInstance(alert);
       if (bsAlert) bsAlert.close();
-    }, 5000);
-  });
-
-  /* ============================================================
-     ACTIVE SIDEBAR LINK HIGHLIGHT
-     ============================================================ */
-  const currentPath = window.location.pathname;
-  document.querySelectorAll('.sidebar-link').forEach(function (link) {
-    const href = link.getAttribute('href');
-    if (href && href !== '/' && currentPath.startsWith(href)) {
-      link.classList.add('active');
-    }
+    }, 6000);
   });
 
   /* ============================================================
      TOOLTIP INITIALIZATION
      ============================================================ */
-  const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-  tooltipElements.forEach(function (el) {
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
     new bootstrap.Tooltip(el, { trigger: 'hover' });
   });
 
   /* ============================================================
-     CLIPBOARD COPY BUTTONS
-     ============================================================ */
-  document.querySelectorAll('[data-copy]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      const target = document.querySelector(btn.dataset.copy);
-      if (target) {
-        navigator.clipboard.writeText(target.textContent.trim()).then(function () {
-          const original = btn.innerHTML;
-          btn.innerHTML = '<i class="bi bi-check-lg"></i>';
-          btn.classList.add('btn-success');
-          setTimeout(function () {
-            btn.innerHTML = original;
-            btn.classList.remove('btn-success');
-          }, 2000);
-        });
-      }
-    });
-  });
-
-  /* ============================================================
-     THESIS VIEWER — PREVENT RIGHT CLICK & DOWNLOAD
+     THESIS VIEWER — Block right click + keyboard shortcuts
      ============================================================ */
   const viewer = document.querySelector('.pdf-frame-wrapper');
   if (viewer) {
@@ -122,101 +79,144 @@ document.addEventListener('DOMContentLoaded', function () {
       return false;
     });
 
-    // Disable keyboard shortcuts for saving
     document.addEventListener('keydown', function (e) {
       const blocked = (
-        (e.ctrlKey && e.key === 's') ||   // Ctrl+S (Save)
-        (e.ctrlKey && e.key === 'p') ||   // Ctrl+P (Print)
-        (e.ctrlKey && e.shiftKey && e.key === 'S')  // Ctrl+Shift+S
+        (e.ctrlKey && e.key === 's') ||
+        (e.ctrlKey && e.key === 'p') ||
+        (e.ctrlKey && e.shiftKey && e.key === 'S')
       );
-      if (blocked && viewer) {
+      if (blocked) {
         e.preventDefault();
-        showToast('Download and print are disabled for this document.', 'warning');
+        showToast('Saving and printing are disabled for this document.', 'warning');
         return false;
       }
     });
   }
 
   /* ============================================================
-     SEARCH — LIVE CHARACTER COUNTER
+     FILE UPLOAD PREVIEW — Smart validation per input type
      ============================================================ */
-  const searchInput = document.getElementById('thesis-search');
-  if (searchInput) {
-    searchInput.addEventListener('input', function () {
-      const val = this.value.trim();
-      // Auto-submit after 3+ characters with a short delay
-      clearTimeout(this._searchTimer);
-      if (val.length >= 3) {
-        this._searchTimer = setTimeout(function () {
-          const form = searchInput.closest('form');
-          if (form) form.submit();
-        }, 800);
-      }
-    });
-  }
-
-  /* ============================================================
-     KEYWORD INPUT TAG HELPER
-     ============================================================ */
-  const keywordInput = document.getElementById('keyword-input');
-  if (keywordInput) {
-    keywordInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const current = this.value.trimEnd();
-        if (current && !current.endsWith(',')) {
-          this.value = current + ', ';
-        }
-      }
-    });
-  }
-
-  /* ============================================================
-     FILE UPLOAD PREVIEW
-     ============================================================ */
-  const fileInput = document.querySelector('input[type="file"]');
-  if (fileInput) {
+  document.querySelectorAll('input[type="file"]').forEach(function (fileInput) {
     fileInput.addEventListener('change', function () {
       const file = this.files[0];
       if (!file) return;
 
-      const sizeMB = (file.size / 1024 / 1024).toFixed(2);
-      const ext    = file.name.split('.').pop().toUpperCase();
-      const allowed = ['PDF', 'DOCX'];
+      const sizeMB    = (file.size / 1024 / 1024).toFixed(2);
+      const ext       = file.name.split('.').pop().toUpperCase();
+      const inputName = this.getAttribute('name') || '';
 
-      let existing = document.getElementById('file-preview-info');
-      if (!existing) {
-        existing = document.createElement('div');
-        existing.id = 'file-preview-info';
-        fileInput.parentNode.insertBefore(existing, fileInput.nextSibling);
+      const isAvatar  = inputName === 'avatar' || inputName === 'photo';
+      const allowed   = isAvatar
+        ? ['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP']
+        : ['PDF', 'DOCX'];
+      const maxSizeMB = isAvatar ? 5 : 50;
+      const typeLabel = isAvatar ? 'JPG, PNG, GIF, WEBP' : 'PDF, DOCX';
+
+      let preview = this.parentNode.querySelector('.file-preview-info');
+      if (!preview) {
+        preview = document.createElement('div');
+        preview.className = 'file-preview-info';
+        this.parentNode.insertBefore(preview, this.nextSibling);
       }
 
       if (!allowed.includes(ext)) {
-        existing.className = 'alert alert-danger mt-2 small';
-        existing.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
-          Invalid file type: <strong>${ext}</strong>. Only PDF and DOCX are allowed.`;
+        preview.className = 'file-preview-info alert alert-danger mt-2 small';
+        preview.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
+          Invalid file type: <strong>${ext}</strong>. Allowed: ${typeLabel}`;
         this.value = '';
         return;
       }
 
-      if (parseFloat(sizeMB) > 50) {
-        existing.className = 'alert alert-danger mt-2 small';
-        existing.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
-          File too large: <strong>${sizeMB} MB</strong>. Maximum size is 50 MB.`;
+      if (parseFloat(sizeMB) > maxSizeMB) {
+        preview.className = 'file-preview-info alert alert-danger mt-2 small';
+        preview.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>
+          File too large: <strong>${sizeMB} MB</strong>. Max: ${maxSizeMB} MB`;
         this.value = '';
         return;
       }
 
-      existing.className = 'alert alert-success mt-2 small';
-      existing.innerHTML = `
-        <i class="bi bi-file-earmark-check me-2"></i>
-        <strong>${file.name}</strong> — ${ext} · ${sizeMB} MB
-      `;
+      if (isAvatar) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          preview.className = 'file-preview-info mt-2';
+          preview.innerHTML = `
+            <div class="d-flex align-items-center gap-3 p-2 bg-light rounded">
+              <img src="${e.target.result}"
+                   class="rounded-circle"
+                   width="60" height="60"
+                   style="object-fit:cover;border:2px solid #e2e8f0">
+              <div>
+                <div class="fw-semibold small">${file.name}</div>
+                <small class="text-muted">${ext} · ${sizeMB} MB</small>
+                <div class="badge bg-success ms-2">Ready to upload</div>
+              </div>
+            </div>`;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        preview.className = 'file-preview-info alert alert-success mt-2 small';
+        preview.innerHTML = `
+          <i class="bi bi-file-earmark-check me-2"></i>
+          <strong>${file.name}</strong> — ${ext} · ${sizeMB} MB
+          <span class="badge bg-success ms-2">Ready to upload</span>`;
+      }
     });
-  }
+  });
 
   /* ============================================================
-     TOAST NOTIFICATION HELPER
+     CONFIRM DIALOGS
+     ============================================================ */
+  document.querySelectorAll('[data-confirm]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      if (!window.confirm(this.dataset.confirm || 'Are you sure?')) {
+        e.preventDefault();
+      }
+    });
+  });
+
+  /* ============================================================
+     CLICKABLE TABLE ROWS
+     ============================================================ */
+  document.querySelectorAll('tr[data-href]').forEach(function (row) {
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', function () {
+      window.location.href = this.dataset.href;
+    });
+  });
+
+  /* ============================================================
+     PROGRESS BAR ANIMATION on page load
+     ============================================================ */
+  document.querySelectorAll('.progress-bar[style]').forEach(function (bar) {
+    const width = bar.style.width;
+    bar.style.width = '0%';
+    setTimeout(function () {
+      bar.style.transition = 'width 1s ease';
+      bar.style.width = width;
+    }, 200);
+  });
+
+  /* ============================================================
+     COPY TO CLIPBOARD buttons
+     ============================================================ */
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const target = document.querySelector(this.dataset.copy);
+      if (target) {
+        navigator.clipboard.writeText(target.textContent.trim()).then(function () {
+          btn.innerHTML = '<i class="bi bi-check-lg"></i>';
+          btn.classList.add('btn-success');
+          setTimeout(function () {
+            btn.innerHTML = '<i class="bi bi-clipboard"></i>';
+            btn.classList.remove('btn-success');
+          }, 2000);
+        });
+      }
+    });
+  });
+
+  /* ============================================================
+     TOAST helper
      ============================================================ */
   window.showToast = function (message, type = 'info') {
     let container = document.getElementById('toast-container');
@@ -232,52 +232,61 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const toast = document.createElement('div');
-    toast.className = `alert alert-${type} shadow-sm d-flex align-items-center gap-2 mb-0`;
-    toast.style.cssText = 'min-width:280px; animation: slideIn 0.3s ease;';
+    toast.className = `alert alert-${type} shadow d-flex align-items-center gap-2 mb-0`;
+    toast.style.cssText = 'min-width:280px;max-width:380px;animation:slideIn 0.3s ease';
     toast.innerHTML = `
       <i class="bi bi-info-circle-fill"></i>
       <span>${message}</span>
+      <button class="btn-close ms-auto" style="font-size:0.7rem"></button>
     `;
+
+    toast.querySelector('.btn-close').addEventListener('click', () => toast.remove());
     container.appendChild(toast);
+
     setTimeout(function () {
-      toast.style.opacity = '0';
+      toast.style.opacity    = '0';
       toast.style.transition = 'opacity 0.3s';
       setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    }, 5000);
   };
-
-  /* ============================================================
-     CONFIRM DIALOGS FOR DESTRUCTIVE ACTIONS
-     ============================================================ */
-  document.querySelectorAll('[data-confirm]').forEach(function (el) {
-    el.addEventListener('click', function (e) {
-      const message = this.dataset.confirm || 'Are you sure?';
-      if (!window.confirm(message)) {
-        e.preventDefault();
-      }
-    });
-  });
-
-  /* ============================================================
-     TABLE ROW CLICK — Navigate to linked page
-     ============================================================ */
-  document.querySelectorAll('tr[data-href]').forEach(function (row) {
-    row.style.cursor = 'pointer';
-    row.addEventListener('click', function () {
-      window.location.href = this.dataset.href;
-    });
-  });
 
 });
 
 /* ============================================================
-   CSS ANIMATION FOR TOAST
+   NOTIFICATION BELL — Live count poll every 30s
    ============================================================ */
-const style = document.createElement('style');
-style.textContent = `
+function updateNotificationBadge() {
+  fetch('/notifications/unread-count/')
+    .then(r => r.json())
+    .then(data => {
+      const badge        = document.getElementById('notif-badge');
+      const sidebarCount = document.getElementById('sidebar-notif-count');
+      const label        = data.count > 99 ? '99+' : data.count;
+
+      if (data.count > 0) {
+        if (badge)        { badge.textContent = label;        badge.style.display = 'inline-block'; }
+        if (sidebarCount) { sidebarCount.textContent = label; sidebarCount.style.display = 'inline-block'; }
+      } else {
+        if (badge)        badge.style.display        = 'none';
+        if (sidebarCount) sidebarCount.style.display  = 'none';
+      }
+    })
+    .catch(() => {});
+}
+
+if (document.getElementById('notification-bell')) {
+  updateNotificationBadge();
+  setInterval(updateNotificationBadge, 30000);
+}
+
+/* ============================================================
+   CSS ANIMATIONS
+   ============================================================ */
+const _style = document.createElement('style');
+_style.textContent = `
   @keyframes slideIn {
     from { transform: translateX(100%); opacity: 0; }
-    to   { transform: translateX(0);   opacity: 1; }
+    to   { transform: translateX(0);    opacity: 1; }
   }
 `;
-document.head.appendChild(style);
+document.head.appendChild(_style);

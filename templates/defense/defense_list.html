@@ -4,61 +4,65 @@
 
 {% block content %}
 <div class="page-header">
-  <h1 class="page-title"><i class="bi bi-shield-check me-2"></i>Defense Schedule</h1>
+  <h1 class="page-title"><i class="bi bi-shield-check me-2"></i>Defenses</h1>
 </div>
 
-<!-- Proposal Defenses -->
-<h5 class="fw-bold mb-3">
-  <i class="bi bi-file-earmark-text me-2 text-primary"></i>Proposal Defenses
-</h5>
+<!-- Proposal / Phase 1 / Progress Defenses -->
 <div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0">Proposal & Progress Defenses</h5>
+    {% if user.is_admin_role or user.is_superuser %}
+    <small class="text-muted">Go to a proposal to schedule a defense</small>
+    {% endif %}
+  </div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
-          <tr>
-            <th>Proposal</th>
-            <th>Student</th>
-            <th>Date & Time</th>
-            <th>Room</th>
-            <th>Result</th>
-            <th>Action</th>
-          </tr>
+          <tr><th>Student</th><th>Type</th><th>Date</th><th>Room</th><th>Result / Comments</th><th>Action</th></tr>
         </thead>
         <tbody>
-          {% for defense in proposal_defenses %}
+          {% for d in proposal_defenses %}
           <tr>
+            <td><small class="fw-semibold">{{ d.proposal.student.get_full_name }}</small></td>
             <td>
-              <small class="fw-semibold">
-                {{ defense.proposal.title|truncatechars:45 }}
-              </small>
-            </td>
-            <td><small>{{ defense.proposal.student.get_full_name }}</small></td>
-            <td>
-              <small>
-                {{ defense.defense_date|date:"M d, Y" }}
-                at {{ defense.defense_time|time:"H:i" }}
-              </small>
-            </td>
-            <td><small>{{ defense.room }}</small></td>
-            <td>
-              <span class="badge bg-{{ defense.result_color }}">
-                {{ defense.get_result_display }}
+              <span class="badge {% if d.is_phase1 %}bg-primary{% else %}bg-info text-dark{% endif %}">
+                {{ d.get_defense_type_display }}
               </span>
             </td>
+            <td><small>{{ d.defense_date|date:"M d, Y" }} {{ d.defense_time|time:"H:i" }}</small></td>
+            <td><small>{{ d.room }}</small></td>
             <td>
-              <a href="{% url 'defense:proposal_defense_detail' defense.pk %}"
-                 class="btn btn-sm btn-outline-primary">
-                View
-              </a>
+              {% if d.is_phase1 and d.result %}
+              <span class="badge bg-{{ d.result_color }}">{{ d.get_result_display }}</span>
+              {% if d.total_weighted_score %}
+              <small class="text-muted ms-1">{{ d.total_weighted_score }}%</small>
+              {% endif %}
+              {% elif d.is_progress and d.progress_comments %}
+              <small class="text-muted">{{ d.progress_comments|truncatewords:6 }}</small>
+              {% else %}
+              <span class="text-muted small">Pending</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{% url 'defense:defense_detail' d.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                {% if user.is_examiner or user.is_admin_role or user.is_superuser %}
+                {% if d.is_phase1 and not d.result %}
+                <a href="{% url 'defense:record_result' d.pk %}" class="btn btn-sm btn-outline-success">Record</a>
+                {% endif %}
+                {% if d.is_phase1 and not d.has_been_scored %}
+                <a href="{% url 'defense:score_defense' d.pk 'proposal' %}" class="btn btn-sm btn-primary">Score</a>
+                {% endif %}
+                {% if d.is_progress and not d.progress_comments %}
+                <a href="{% url 'defense:record_result' d.pk %}" class="btn btn-sm btn-outline-info">Feedback</a>
+                {% endif %}
+                {% endif %}
+              </div>
             </td>
           </tr>
           {% empty %}
-          <tr>
-            <td colspan="6" class="text-center text-muted py-4">
-              No proposal defenses scheduled yet.
-            </td>
-          </tr>
+          <tr><td colspan="6" class="text-center text-muted py-4">No defenses found.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -67,65 +71,53 @@
 </div>
 
 <!-- Final Defenses -->
-<h5 class="fw-bold mb-3">
-  <i class="bi bi-mortarboard me-2 text-success"></i>Final Thesis Defenses
-</h5>
 <div class="card">
+  <div class="card-header"><h5 class="mb-0">Final Defenses</h5></div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
-          <tr>
-            <th>Thesis</th>
-            <th>Date & Time</th>
-            <th>Room</th>
-            <th>Result</th>
-            <th>Final Approved</th>
-            <th>Action</th>
-          </tr>
+          <tr><th>Student / Thesis</th><th>Date</th><th>Room</th><th>Result</th><th>Score</th><th>Action</th></tr>
         </thead>
         <tbody>
-          {% for defense in final_defenses %}
+          {% for d in final_defenses %}
           <tr>
             <td>
-              <small class="fw-semibold">
-                {{ defense.thesis.title|truncatechars:45 }}
-              </small>
+              <small class="fw-semibold">{{ d.thesis.uploaded_by.get_full_name }}</small>
+              <div><small class="text-muted">{{ d.thesis.title|truncatechars:35 }}</small></div>
             </td>
+            <td><small>{{ d.defense_date|date:"M d, Y" }} {{ d.defense_time|time:"H:i" }}</small></td>
+            <td><small>{{ d.room }}</small></td>
             <td>
-              <small>
-                {{ defense.defense_date|date:"M d, Y" }}
-                at {{ defense.defense_time|time:"H:i" }}
-              </small>
-            </td>
-            <td><small>{{ defense.room }}</small></td>
-            <td>
-              <span class="badge bg-{{ defense.result_color }}">
-                {{ defense.get_result_display }}
-              </span>
-            </td>
-            <td>
-              {% if defense.final_approved %}
-              <span class="badge bg-success">
-                <i class="bi bi-check-all me-1"></i>Approved
-              </span>
+              {% if d.result %}
+              <span class="badge bg-{{ d.result_color }}">{{ d.get_result_display }}</span>
               {% else %}
-              <span class="badge bg-secondary">Pending</span>
+              <span class="text-muted small">Pending</span>
               {% endif %}
             </td>
             <td>
-              <a href="{% url 'defense:final_defense_detail' defense.pk %}"
-                 class="btn btn-sm btn-outline-primary">
-                View
-              </a>
+              {% if d.total_weighted_score %}
+              <strong>{{ d.total_weighted_score }}%</strong>
+              {% else %}
+              <small class="text-muted">—</small>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{% url 'defense:final_defense_detail' d.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                {% if user.is_examiner or user.is_admin_role or user.is_superuser %}
+                {% if not d.result %}
+                <a href="{% url 'defense:record_final_result' d.pk %}" class="btn btn-sm btn-outline-success">Record</a>
+                {% endif %}
+                {% if not d.has_been_scored %}
+                <a href="{% url 'defense:score_defense' d.pk 'final' %}" class="btn btn-sm btn-primary">Score</a>
+                {% endif %}
+                {% endif %}
+              </div>
             </td>
           </tr>
           {% empty %}
-          <tr>
-            <td colspan="6" class="text-center text-muted py-4">
-              No final defenses scheduled yet.
-            </td>
-          </tr>
+          <tr><td colspan="6" class="text-center text-muted py-4">No final defenses found.</td></tr>
           {% endfor %}
         </tbody>
       </table>

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Package — {{ package.get_package_type_display }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'chapters:overview' %}">My Chapters</a></li>
+<li class="breadcrumb-item active">Package Detail</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div>
+    <h1 class="page-title"><i class="bi bi-archive me-2"></i>{{ package.get_package_type_display }}</h1>
+    <p class="text-muted">{{ package.proposal.title }} — Version {{ package.version }} — {{ package.student.get_full_name }}</p>
+  </div>
+  <span class="badge bg-{{ package.status_color }} fs-6 px-3 py-2">{{ package.get_status_display }}</span>
+</div>
+
+{% if package.package_type == 'final' and package.advisor_approved_at %}
+<div class="alert alert-{% if package.is_final_defense_ready %}success{% else %}info{% endif %} mb-4">
+  <i class="bi bi-calendar-check me-2"></i>
+  {% if package.is_final_defense_ready %}
+    Final Defense may now be scheduled by the administrator.
+  {% else %}
+    Final Defense eligible from <strong>{{ package.earliest_defense_date|date:"M d, Y" }}</strong>
+    ({{ package.days_until_defense_eligible }} day(s) remaining).
+  {% endif %}
+</div>
+{% endif %}
+
+{% if is_advisor and package.status == 'submitted' %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-hourglass-split fs-4"></i>
+  <div>
+    <strong>Awaiting Your Review</strong> — This package was submitted and needs your review.
+    <a href="{% url 'chapters:review_package' package.pk %}" class="btn btn-sm btn-warning ms-2">
+      <i class="bi bi-clipboard-check me-1"></i>Review Now
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% if package.advisor_notes %}
+<div class="alert alert-secondary mb-4">
+  <strong>Advisor Notes:</strong> {{ package.advisor_notes }}
+</div>
+{% endif %}
+
+{% if package.student_notes %}
+<div class="card mb-4">
+  <div class="card-header"><h6 class="mb-0">Student Notes</h6></div>
+  <div class="card-body"><p class="mb-0">{{ package.student_notes }}</p></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header"><h6 class="mb-0">Chapter Files</h6></div>
+  <div class="card-body p-0">
+    {% for cf in chapter_files %}
+    <div class="p-4 border-bottom {% if not forloop.last %}{% else %}{% endif %}">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <div class="fw-semibold">{{ cf.chapter_template.title }}</div>
+          <small class="text-muted">{{ cf.filename }}</small>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-{{ cf.approval_color }}">{{ cf.approval_label }}</span>
+        </div>
+      </div>
+      {% if cf.advisor_notes %}
+      <div class="mt-2 p-2 bg-warning bg-opacity-10 rounded small">
+        <i class="bi bi-chat-left-text me-1"></i><strong>Advisor:</strong> {{ cf.advisor_notes }}
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-muted p-4">No chapter files attached.</p>
+    {% endfor %}
+  </div>
+</div>
+
+{% if is_student and package.status == 'revision_required' %}
+<div class="mt-4">
+  <a href="{% url 'chapters:submit_package' package.proposal.pk package.package_type %}"
+     class="btn btn-warning btn-lg">
+    <i class="bi bi-arrow-repeat me-2"></i>Resubmit Revised Package
+  </a>
+</div>
+{% endif %}
+{% endblock %}

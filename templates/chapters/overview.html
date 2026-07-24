@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}My Documentation — ACT Research System{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">My Chapters</li>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-journal-bookmark me-2"></i>Documentation & Chapter Submissions</h1>
+  <p class="text-muted">{{ proposal.title }}</p>
+</div>
+
+<!-- Phase 1 -->
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0"><i class="bi bi-1-circle me-2 text-primary"></i>Phase 1 — Chapters 1–4 (First Semester)</h5>
+    {% if phase1_package %}
+    <span class="badge bg-{{ phase1_package.status_color }}">{{ phase1_package.get_status_display }}</span>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <div class="row g-3 mb-3">
+      {% for t in phase1_templates %}
+      <div class="col-md-6">
+        <div class="p-3 border rounded d-flex align-items-start gap-2">
+          <i class="bi bi-file-earmark-text text-primary mt-1"></i>
+          <div>
+            <div class="fw-semibold small">{{ t.title }}</div>
+            {% if t.description %}
+            <div class="text-muted small">{{ t.description|truncatewords:12 }}</div>
+            {% endif %}
+            <span class="badge bg-{% if t.is_required %}danger{% else %}secondary{% endif %} mt-1">
+              {% if t.is_required %}Required{% else %}Optional{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12 text-muted">No chapter templates defined for Phase 1 yet.</div>
+      {% endfor %}
+    </div>
+
+    {% if phase1_package %}
+    <div class="alert alert-{{ phase1_package.status_color }} mb-3">
+      <i class="bi bi-info-circle me-2"></i>
+      <strong>Package v{{ phase1_package.version }}:</strong> {{ phase1_package.get_status_display }}
+      {% if phase1_package.advisor_notes %}
+      — <em>{{ phase1_package.advisor_notes|truncatewords:15 }}</em>
+      {% endif %}
+      <a href="{% url 'chapters:package_detail' phase1_package.pk %}" class="btn btn-sm btn-outline-dark ms-2">
+        View Details
+      </a>
+    </div>
+    {% endif %}
+
+    {% if can_submit_phase1 %}
+    <a href="{% url 'chapters:submit_package' proposal.pk 'phase1' %}" class="btn btn-primary">
+      <i class="bi bi-upload me-2"></i>
+      {% if phase1_package and phase1_package.status == 'revision_required' %}
+        Resubmit Phase 1 Package
+      {% else %}
+        Submit Phase 1 Package (Chapters 1–4)
+      {% endif %}
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Phase 2 -->
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h5 class="mb-0"><i class="bi bi-2-circle me-2 text-success"></i>Phase 2 — Full Documentation (Second Semester)</h5>
+    {% if final_package %}
+    <span class="badge bg-{{ final_package.status_color }}">{{ final_package.get_status_display }}</span>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    {% if not phase1_package or not phase1_package.is_phase1_defense_ready %}
+    <div class="alert alert-secondary mb-3">
+      <i class="bi bi-lock me-2"></i>
+      Phase 2 submission is unlocked after your Phase 1 Document Package is advisor-approved.
+    </div>
+    {% else %}
+
+    <!-- Progress Defense Status -->
+    <div class="mb-3 p-3 border rounded">
+      <div class="fw-semibold mb-1"><i class="bi bi-person-check me-2"></i>Progress Defense Readiness</div>
+      {% if progress_approval %}
+      <span class="badge bg-success">
+        <i class="bi bi-check-circle me-1"></i>Advisor Approved for Progress Defense
+      </span>
+      <small class="text-muted ms-2">{{ progress_approval.approved_at|timesince }} ago</small>
+      {% else %}
+      <span class="badge bg-secondary">Awaiting Advisor Approval</span>
+      <small class="text-muted d-block mt-1">Your advisor must mark you as ready for the Progress Defense first.</small>
+      {% endif %}
+    </div>
+
+    <div class="row g-3 mb-3">
+      {% for t in phase2_templates %}
+      <div class="col-md-6">
+        <div class="p-3 border rounded d-flex align-items-start gap-2">
+          <i class="bi bi-file-earmark-text text-success mt-1"></i>
+          <div>
+            <div class="fw-semibold small">{{ t.title }}</div>
+            {% if t.description %}<div class="text-muted small">{{ t.description|truncatewords:12 }}</div>{% endif %}
+            <span class="badge bg-{% if t.is_required %}danger{% else %}secondary{% endif %} mt-1">
+              {% if t.is_required %}Required{% else %}Optional{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12 text-muted">No Phase 2 templates defined yet.</div>
+      {% endfor %}
+    </div>
+
+    {% if final_package %}
+    <div class="alert alert-{{ final_package.status_color }} mb-3">
+      <i class="bi bi-info-circle me-2"></i>
+      <strong>Final Package v{{ final_package.version }}:</strong> {{ final_package.get_status_display }}
+      {% if final_package.advisor_approved_at %}
+      <div class="mt-1 small">
+        Approved {{ final_package.advisor_approved_at|timesince }} ago.
+        Final Defense eligible from <strong>{{ final_package.earliest_defense_date|date:"M d, Y" }}</strong>.
+        {% if final_package.days_until_defense_eligible > 0 %}
+        <span class="badge bg-warning text-dark ms-1">{{ final_package.days_until_defense_eligible }} day(s) remaining</span>
+        {% else %}
+        <span class="badge bg-success ms-1">Defense may be scheduled</span>
+        {% endif %}
+      </div>
+      {% endif %}
+      <a href="{% url 'chapters:package_detail' final_package.pk %}" class="btn btn-sm btn-outline-dark mt-2">View Details</a>
+    </div>
+    {% endif %}
+
+    {% if can_submit_final %}
+    <a href="{% url 'chapters:submit_package' proposal.pk 'final' %}" class="btn btn-success">
+      <i class="bi bi-upload me-2"></i>
+      {% if final_package and final_package.status == 'revision_required' %}
+        Resubmit Final Package
+      {% else %}
+        Submit Final Documentation Package
+      {% endif %}
+    </a>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Review Package — {{ package.student.get_full_name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item"><a href="{% url 'chapters:package_detail' package.pk %}">Package</a></li>
+<li class="breadcrumb-item active">Review</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-clipboard-check me-2"></i>Review Document Package</h1>
+  <p class="text-muted">
+    {{ package.get_package_type_display }} — {{ package.student.get_full_name }} — v{{ package.version }}
+  </p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show">
+  {{ message|safe }}
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  <div class="row g-4">
+    <!-- Left: per-chapter review -->
+    <div class="col-lg-7">
+      {% for cf in chapter_files %}
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h6 class="mb-0">{{ cf.chapter_template.title }}</h6>
+          <a href="{{ cf.file.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open File
+          </a>
+        </div>
+        <div class="card-body">
+          {% if cf.chapter_template.description %}
+          <p class="text-muted small mb-3">{{ cf.chapter_template.description }}</p>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label small text-muted fw-semibold">Chapter Approval</label>
+              <select name="chapter_approved_{{ cf.pk }}" class="form-select form-select-sm">
+                <option value="unknown">— Pending Review —</option>
+                <option value="true">✅ Approved</option>
+                <option value="false">⚠ Needs Revision</option>
+              </select>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label small text-muted fw-semibold">
+                Notes for this chapter
+              </label>
+              <textarea name="chapter_notes_{{ cf.pk }}"
+                        class="form-control form-control-sm"
+                        rows="2"
+                        placeholder="Specific feedback for {{ cf.chapter_template.title }}..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="alert alert-secondary">No chapter files attached to this package.</div>
+      {% endfor %}
+    </div>
+
+    <!-- Right: overall decision (sticky) -->
+    <div class="col-lg-5">
+      <div class="card" style="position:sticky;top:80px">
+        <div class="card-header">
+          <h6 class="mb-0">Overall Advisor Decision</h6>
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Overall Notes</label>
+            <textarea name="advisor_notes"
+                      class="form-control"
+                      rows="5"
+                      placeholder="Overall feedback for the student — summarise what's good and what needs improvement..."></textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit"
+                    name="overall_decision"
+                    value="approved"
+                    class="btn btn-success btn-lg">
+              <i class="bi bi-check-circle me-2"></i>Approve Package
+            </button>
+            <button type="submit"
+                    name="overall_decision"
+                    value="revision_required"
+                    class="btn btn-warning btn-lg">
+              <i class="bi bi-arrow-repeat me-2"></i>Request Revisions
+            </button>
+          </div>
+
+          <p class="text-muted small mt-3 mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            Approving this package will notify the student and flag it as ready for defense scheduling.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

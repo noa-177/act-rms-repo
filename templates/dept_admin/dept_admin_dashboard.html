@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}{{ dept.name }} — Department Head Dashboard{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">{{ dept.name }} Dashboard</li>{% endblock %}
+
+{% block content %}
+
+<!-- Department Header -->
+<div class="{% if dept.code == 'CS' %}dept-header-cs{% else %}dept-header-ba{% endif %} mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+    <div>
+      <h1 class="h3 fw-bold text-white mb-1">
+        <i class="bi bi-building me-2"></i>{{ dept.name }}
+      </h1>
+      <p class="text-white opacity-75 mb-0 small">Department Head Dashboard</p>
+      <div class="mt-2">
+        <span class="badge" style="background:rgba(255,255,255,0.2);color:white">
+          BSC-{{ dept.code }} &amp; MSC-{{ dept.code }}
+        </span>
+        <span class="badge ms-2" style="background:rgba(255,255,255,0.15);color:white">
+          Advisor: {{ dept_settings.bsc_advisor_weight }}% &nbsp;|&nbsp;
+          Examiner: {{ dept_settings.bsc_examiner_weight }}%
+        </span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'dept_admin:settings' %}" class="btn btn-sm"
+         style="background:rgba(255,255,255,0.2);color:white;border:1px solid rgba(255,255,255,0.3)">
+        <i class="bi bi-gear me-1"></i>Settings
+      </a>
+      <a href="{% url 'dept_admin:user_list' %}" class="btn btn-sm"
+         style="background:rgba(255,255,255,0.2);color:white;border:1px solid rgba(255,255,255,0.3)">
+        <i class="bi bi-people me-1"></i>Users
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent-blue">
+      <div class="stat-icon" style="background:rgba(79,109,122,0.12);color:var(--storm-blue)">
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <div class="stat-value">{{ student_count }}</div>
+      <div class="stat-label">Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent-green">
+      <div class="stat-icon" style="background:rgba(46,139,87,0.12);color:var(--success)">
+        <i class="bi bi-person-check-fill"></i>
+      </div>
+      <div class="stat-value">{{ advisor_count }}</div>
+      <div class="stat-label">Advisors</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent-amber">
+      <div class="stat-icon" style="background:rgba(212,160,23,0.12);color:var(--warning)">
+        <i class="bi bi-file-earmark-text-fill"></i>
+      </div>
+      <div class="stat-value">{{ pending_proposals }}</div>
+      <div class="stat-label">Pending Proposals</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card accent-slate">
+      <div class="stat-icon" style="background:rgba(47,62,70,0.12);color:var(--deep-slate)">
+        <i class="bi bi-journals"></i>
+      </div>
+      <div class="stat-value">{{ approved_theses }}</div>
+      <div class="stat-label">Published Thesis</div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Approvals alert -->
+{% if pending_users %}
+<div class="alert alert-warning d-flex align-items-center gap-3 mb-4">
+  <i class="bi bi-person-exclamation fs-4"></i>
+  <div class="flex-grow-1">
+    <strong>{{ pending_users.count }} user(s) awaiting approval</strong> in your department.
+  </div>
+  <a href="{% url 'dept_admin:user_list' %}?status=pending" class="btn btn-sm btn-warning">
+    Review
+  </a>
+</div>
+{% endif %}
+
+<div class="row g-4">
+
+  <!-- Recent Proposals -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Recent Proposals</h6>
+        <a href="{% url 'proposals:list' %}" class="btn btn-xs btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Title</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for proposal in recent_proposals %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <img src="{{ proposal.student.get_avatar_url }}" class="rounded-circle"
+                         width="28" height="28" style="object-fit:cover">
+                    <small class="fw-semibold">{{ proposal.student.get_full_name }}</small>
+                  </div>
+                </td>
+                <td><small class="text-muted">{{ proposal.title|truncatechars:35 }}</small></td>
+                <td>
+                  <span class="badge
+                    {% if proposal.status == 'approved' %}bg-success
+                    {% elif proposal.status == 'under_review' %}bg-info text-dark
+                    {% elif proposal.status == 'submitted_to_advisor' %}bg-warning text-dark
+                    {% elif proposal.status == 'rejected' %}bg-danger
+                    {% else %}bg-secondary{% endif %}">
+                    {{ proposal.get_status_display }}
+                  </span>
+                </td>
+                <td>
+                  <a href="{% url 'proposals:detail' proposal.pk %}"
+                     class="btn btn-xs btn-outline-primary">View</a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No proposals yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar widgets -->
+  <div class="col-lg-5">
+
+    <!-- Upcoming Defenses -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Upcoming Defenses</h6>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for defense in upcoming_defenses %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="small fw-semibold">{{ defense.proposal.student.get_full_name }}</div>
+            <small class="text-muted">{{ defense.get_defense_type_display }}</small>
+          </div>
+          <div class="text-end">
+            <div class="small fw-semibold text-stormy">{{ defense.defense_date|date:"M d" }}</div>
+            <small class="text-muted">{{ defense.defense_time|time:"H:i" }}</small>
+          </div>
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted small text-center py-3">No upcoming defenses.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Scoring Weights Summary -->
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <h6 class="mb-0"><i class="bi bi-sliders me-2"></i>Scoring Weights</h6>
+        <a href="{% url 'dept_admin:settings' %}" class="btn btn-xs btn-outline-primary">Edit</a>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted">BSC — Advisor</span>
+            <span class="fw-semibold">{{ dept_settings.bsc_advisor_weight }}%</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-success"
+                 style="width:{{ dept_settings.bsc_advisor_weight }}%"></div>
+          </div>
+          <div class="d-flex justify-content-between small mb-1 mt-2">
+            <span class="text-muted">BSC — Examiner</span>
+            <span class="fw-semibold">{{ dept_settings.bsc_examiner_weight }}%</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar" style="width:{{ dept_settings.bsc_examiner_weight }}%;background:var(--storm-blue)"></div>
+          </div>
+        </div>
+        <hr class="my-2">
+        <div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="text-muted">MSC — Internal Examiner</span>
+            <span class="fw-semibold">{{ dept_settings.msc_internal_weight }}%</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar" style="width:{{ dept_settings.msc_internal_weight }}%;background:var(--deep-slate)"></div>
+          </div>
+          <div class="d-flex justify-content-between small mb-1 mt-2">
+            <span class="text-muted">MSC — External Examiner</span>
+            <span class="fw-semibold">{{ dept_settings.msc_external_weight }}%</span>
+          </div>
+          <div class="progress" style="height:6px">
+            <div class="progress-bar bg-warning"
+                 style="width:{{ dept_settings.msc_external_weight }}%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mt-4">
+  <div class="card-header"><h6 class="mb-0">Quick Actions</h6></div>
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'dept_admin:manage_chapters' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-journals me-1"></i>Manage Chapter Templates
+      </a>
+      <a href="{% url 'dept_admin:manage_criteria' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-sliders me-1"></i>Manage Evaluation Criteria
+      </a>
+      <a href="{% url 'dept_admin:user_list' %}?role=student" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-people me-1"></i>View Students
+      </a>
+      <a href="{% url 'dept_admin:user_list' %}?role=advisor" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-person-check me-1"></i>View Advisors
+      </a>
+      <a href="{% url 'defense:defense_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-shield-check me-1"></i>Defenses
+      </a>
+      <a href="{% url 'analytics:overview' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-bar-chart me-1"></i>Analytics
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

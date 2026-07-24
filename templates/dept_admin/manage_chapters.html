@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Chapter Templates — {{ dept.name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'dept_admin:dashboard' %}">{{ dept.name }}</a></li>
+<li class="breadcrumb-item active">Chapter Templates</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">
+    <i class="bi bi-journals me-2"></i>Chapter Templates — {{ dept.name }}
+  </h1>
+  <p class="page-subtitle">
+    Define what chapters students must submit for each phase.
+    Changes apply immediately to new submissions.
+  </p>
+</div>
+
+<div class="alert alert-info small mb-4">
+  <i class="bi bi-info-circle me-2"></i>
+  <strong>How it works:</strong> Department-specific templates override global defaults.
+  When you edit a global template, a department copy is created so global defaults remain unchanged.
+  Students see these titles and descriptions when submitting their chapter packages.
+</div>
+
+{% regroup templates by get_phase_display as phases %}
+{% for phase_group in phases %}
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0">
+      <i class="bi bi-{{ forloop.counter }}-circle me-2 text-stormy"></i>
+      {{ phase_group.grouper }}
+    </h6>
+    <span class="badge bg-secondary">{{ phase_group.list|length }} chapter(s)</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th style="width:60px">Order</th>
+            <th style="width:80px">Chapter</th>
+            <th>Title</th>
+            <th>Scope</th>
+            <th>Required</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in phase_group.list %}
+          <tr>
+            <td><span class="badge bg-secondary">{{ t.order }}</span></td>
+            <td>
+              <span class="badge" style="background:var(--storm-blue);color:white">
+                Ch.{{ t.chapter_number }}
+              </span>
+            </td>
+            <td>
+              <div class="small fw-semibold">{{ t.title }}</div>
+              {% if t.description %}
+              <small class="text-muted">{{ t.description|truncatewords:12 }}</small>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {% if t.department %}badge-bsc-cs{% else %}bg-light text-dark border{% endif %}">
+                {% if t.department %}{{ t.department.code }}-Specific{% else %}Global Default{% endif %}
+              </span>
+            </td>
+            <td>
+              {% if t.is_required %}
+              <span class="badge bg-danger">Required</span>
+              {% else %}
+              <span class="badge bg-secondary">Optional</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="{% url 'dept_admin:edit_chapter' t.pk %}"
+                 class="btn btn-xs btn-outline-primary">
+                <i class="bi bi-pencil me-1"></i>Edit
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% if not templates %}
+<div class="card">
+  <div class="card-body text-center py-5 text-muted">
+    <i class="bi bi-journals display-1"></i>
+    <h5 class="mt-3">No chapter templates found</h5>
+    <p>Run <code>python manage.py setup_programs</code> to seed defaults.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

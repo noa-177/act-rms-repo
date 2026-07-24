@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Approve for Progress Defense{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'proposals:list' %}">Proposals</a></li>
+<li class="breadcrumb-item active">Progress Defense Approval</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-person-check me-2"></i>Approve for Progress Defense</h1>
+  <p class="text-muted">{{ proposal.title }} — {{ proposal.student.get_full_name }}</p>
+</div>
+
+<div class="alert alert-info">
+  <i class="bi bi-info-circle me-2"></i>
+  By approving, you confirm that <strong>{{ proposal.student.get_full_name }}</strong>
+  has made sufficient progress on their project and is ready to present their
+  Phase 2 Progress Defense to the examiners.
+  The administrator will be notified to schedule the defense date.
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Notes (Optional)</label>
+            {{ form.notes }}
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success flex-fill btn-lg">
+              <i class="bi bi-check-circle me-2"></i>Approve for Progress Defense
+            </button>
+            <a href="{% url 'proposals:detail' proposal.pk %}" class="btn btn-outline-secondary flex-fill btn-lg">
+              Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

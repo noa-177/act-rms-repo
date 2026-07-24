@@ -4,11 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
   <title>{% block title %}ACT Research Management System{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link href="/static/css/main.css" rel="stylesheet">
   {% block extra_head %}{% endblock %}
 </head>
@@ -16,122 +15,228 @@
 
 {% if user.is_authenticated %}
 
-<!-- SIDEBAR -->
+<!-- ══════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════ -->
 <nav id="sidebar" class="sidebar">
 
-  <div class="sidebar-brand">
-    <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
-    <div>
-      <div class="brand-name">ACT–RMS</div>
-      <div class="brand-sub">Research Management System</div>
+  <a href="{% url 'dashboard:home' %}" class="sidebar-brand">
+    <div class="brand-logo"><i class="bi bi-mortarboard-fill"></i></div>
+    <div class="brand-text">
+      <span class="name">ACT-RMS</span>
+      <span class="tagline">Research Management System</span>
     </div>
-  </div>
+  </a>
 
   <ul class="sidebar-nav">
 
-    <!-- ===================== MAIN — everyone ===================== -->
-    <li class="nav-section-label">Main</li>
+    <!-- === MAIN === -->
+    <span class="nav-label">Main</span>
 
     <li class="sidebar-item">
       <a href="{% url 'dashboard:home' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'dashboard' and request.resolver_match.url_name == 'home' %}active{% endif %}">
-        <i class="bi bi-grid-1x2"></i> <span class="link-text">Dashboard</span>
+        <i class="bi bi-grid-1x2"></i>
+        <span class="link-text">Dashboard</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'repository:thesis_list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'repository' and request.resolver_match.url_name == 'thesis_list' %}active{% endif %}">
-        <i class="bi bi-journals"></i> <span class="link-text">Browse Thesis</span>
-        <span class="badge bg-primary ms-auto">{{ global_thesis_count }}</span>
+        <i class="bi bi-journals"></i>
+        <span class="link-text">Browse Thesis</span>
+        <span class="badge bg-primary">{{ global_thesis_count }}</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'proposals:list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'proposals' and request.resolver_match.url_name == 'list' %}active{% endif %}">
-        <i class="bi bi-file-earmark-text"></i> <span class="link-text">Proposals</span>
+        <i class="bi bi-file-earmark-text"></i>
+        <span class="link-text">Proposals</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'defense:defense_list' %}"
-         class="sidebar-link {% if request.resolver_match.namespace == 'defense' %}active{% endif %}">
-        <i class="bi bi-shield-check"></i> <span class="link-text">Defenses</span>
+         class="sidebar-link {% if request.resolver_match.namespace == 'defense' and request.resolver_match.url_name == 'defense_list' %}active{% endif %}">
+        <i class="bi bi-shield-check"></i>
+        <span class="link-text">Defenses</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'deadlines:my_deadlines' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'my_deadlines' %}active{% endif %}">
-        <i class="bi bi-calendar3"></i> <span class="link-text">Deadlines</span>
+        <i class="bi bi-calendar3"></i>
+        <span class="link-text">Deadlines</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'repository:my_bookmarks' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'my_bookmarks' %}active{% endif %}">
-        <i class="bi bi-bookmark-heart"></i> <span class="link-text">Bookmarks</span>
+        <i class="bi bi-bookmark-heart"></i>
+        <span class="link-text">Bookmarks</span>
       </a>
     </li>
 
-    <!-- ===================== UPLOAD — admin / student ===================== -->
-    {% if user.can_upload %}
-    <li class="sidebar-item">
-      <a href="{% url 'repository:thesis_upload' %}"
-         class="sidebar-link {% if request.resolver_match.url_name == 'thesis_upload' %}active{% endif %}">
-        <i class="bi bi-cloud-upload"></i> <span class="link-text">Upload Thesis</span>
-      </a>
-    </li>
-    <li class="sidebar-item">
-      <a href="{% url 'repository:my_uploads' %}"
-         class="sidebar-link {% if request.resolver_match.url_name == 'my_uploads' %}active{% endif %}">
-        <i class="bi bi-file-earmark-person"></i> <span class="link-text">My Uploads</span>
-      </a>
-    </li>
-    {% endif %}
-
-    <!-- ===================== STUDENT ONLY ===================== -->
+    <!-- === STUDENT ONLY === -->
     {% if user.is_student %}
-    <li class="nav-section-label">My Research</li>
+    <span class="nav-label">My Research</span>
 
     <li class="sidebar-item">
       <a href="{% url 'topics:list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
-        <i class="bi bi-lightbulb"></i> <span class="link-text">Research Topics</span>
+        <i class="bi bi-lightbulb"></i>
+        <span class="link-text">Research Topics</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'chapters:overview' %}"
+         class="sidebar-link {% if request.resolver_match.namespace == 'chapters' and request.resolver_match.url_name == 'overview' %}active{% endif %}">
+        <i class="bi bi-journal-bookmark"></i>
+        <span class="link-text">My Chapters</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'progress:my_progress' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'my_progress' %}active{% endif %}">
-        <i class="bi bi-graph-up"></i> <span class="link-text">My Progress</span>
+        <i class="bi bi-graph-up"></i>
+        <span class="link-text">My Progress</span>
+      </a>
+    </li>
+
+    {% if user.can_upload %}
+    <li class="sidebar-item">
+      <a href="{% url 'repository:thesis_upload' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'thesis_upload' %}active{% endif %}">
+        <i class="bi bi-cloud-upload"></i>
+        <span class="link-text">Upload Thesis</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{% url 'repository:my_uploads' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'my_uploads' %}active{% endif %}">
+        <i class="bi bi-file-earmark-person"></i>
+        <span class="link-text">My Uploads</span>
       </a>
     </li>
     {% endif %}
+    {% endif %}
 
-    <!-- ===================== ADVISOR ONLY ===================== -->
+    <!-- === ADVISOR ONLY === -->
     {% if user.is_advisor %}
-    <li class="nav-section-label">Advisor Tools</li>
+    <span class="nav-label">Advisor Tools</span>
 
     <li class="sidebar-item">
       <a href="{% url 'progress:all_students' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'all_students' %}active{% endif %}">
-        <i class="bi bi-people"></i> <span class="link-text">My Students</span>
+        <i class="bi bi-people"></i>
+        <span class="link-text">My Students</span>
       </a>
     </li>
     {% endif %}
 
-    <!-- ===================== ADMINISTRATION ===================== -->
-    {% if user.can_approve or user.is_admin_role or user.is_superuser %}
-    <li class="nav-section-label">Administration</li>
+    <!-- === DEPT HEAD === -->
+    {% if user.is_dept_head %}
+    <span class="nav-label">
+      Department Head
+      {% if user.department %}— {{ user.department.code }}{% endif %}
+    </span>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:dashboard' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' and request.resolver_match.namespace == 'dept_admin' %}active{% endif %}">
+        <i class="bi bi-speedometer2"></i>
+        <span class="link-text">Dept Dashboard</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:user_list' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'user_list' and request.resolver_match.namespace == 'dept_admin' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i>
+        <span class="link-text">Department Users</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'topics:list' %}"
+         class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
+        <i class="bi bi-clipboard-check"></i>
+        <span class="link-text">Topic Approvals</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:manage_chapters' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'manage_chapters' %}active{% endif %}">
+        <i class="bi bi-journals"></i>
+        <span class="link-text">Chapter Templates</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:manage_criteria' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'manage_criteria' %}active{% endif %}">
+        <i class="bi bi-sliders"></i>
+        <span class="link-text">Evaluation Criteria</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:settings' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+        <i class="bi bi-gear"></i>
+        <span class="link-text">Dept Settings</span>
+      </a>
+    </li>
+    {% endif %}
+
+    <!-- === DEAN === -->
+    {% if user.is_dean %}
+    <span class="nav-label">Dean's Office</span>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:dean_dashboard' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'dean_dashboard' %}active{% endif %}">
+        <i class="bi bi-building"></i>
+        <span class="link-text">Dean Dashboard</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'dept_admin:dean_dept_heads' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'dean_dept_heads' %}active{% endif %}">
+        <i class="bi bi-person-badge"></i>
+        <span class="link-text">Department Heads</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'analytics:overview' %}"
+         class="sidebar-link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}">
+        <i class="bi bi-bar-chart-line"></i>
+        <span class="link-text">System Analytics</span>
+      </a>
+    </li>
+    {% endif %}
+
+    <!-- === ADMIN === -->
+    {% if user.is_admin_role or user.is_superuser %}
+    <span class="nav-label">Administration</span>
 
     <li class="sidebar-item">
       <a href="{% url 'repository:pending_queue' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'pending_queue' %}active{% endif %}">
-        <i class="bi bi-hourglass-split"></i> <span class="link-text">Review Queue</span>
+        <i class="bi bi-hourglass-split"></i>
+        <span class="link-text">Review Queue</span>
         {% if pending_count %}
-        <span class="badge bg-warning text-dark ms-auto">{{ pending_count }}</span>
+        <span class="badge bg-warning text-dark">{{ pending_count }}</span>
         {% endif %}
       </a>
     </li>
@@ -139,167 +244,251 @@
     <li class="sidebar-item">
       <a href="{% url 'plagiarism:report_list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'plagiarism' %}active{% endif %}">
-        <i class="bi bi-shield-exclamation"></i> <span class="link-text">Plagiarism Reports</span>
+        <i class="bi bi-shield-exclamation"></i>
+        <span class="link-text">Plagiarism Reports</span>
       </a>
     </li>
-    {% endif %}
 
-    {% if user.is_admin_role or user.is_superuser or user_is_dept_head %}
     <li class="sidebar-item">
       <a href="{% url 'topics:list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}">
-        <i class="bi bi-clipboard-check"></i> <span class="link-text">Topic Approvals</span>
+        <i class="bi bi-clipboard-check"></i>
+        <span class="link-text">Topic Approvals</span>
       </a>
     </li>
-    {% endif %}
 
-    {% if user.is_admin_role or user.is_superuser %}
     <li class="sidebar-item">
       <a href="{% url 'deadlines:list' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'deadlines' and request.resolver_match.url_name == 'list' %}active{% endif %}">
-        <i class="bi bi-calendar-event"></i> <span class="link-text">Manage Deadlines</span>
+        <i class="bi bi-calendar-event"></i>
+        <span class="link-text">Manage Deadlines</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'chapters:admin_package_list' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'admin_package_list' %}active{% endif %}">
+        <i class="bi bi-archive"></i>
+        <span class="link-text">Document Packages</span>
+      </a>
+    </li>
+
+    <li class="sidebar-item">
+      <a href="{% url 'defense:manage_criteria' %}"
+         class="sidebar-link {% if request.resolver_match.url_name == 'manage_criteria' and request.resolver_match.namespace == 'defense' %}active{% endif %}">
+        <i class="bi bi-sliders"></i>
+        <span class="link-text">Defense Criteria</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'proposals:workload_dashboard' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'workload_dashboard' %}active{% endif %}">
-        <i class="bi bi-bar-chart-steps"></i> <span class="link-text">Advisor Workload</span>
+        <i class="bi bi-bar-chart-steps"></i>
+        <span class="link-text">Advisor Workload</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'accounts:user_list' %}"
-         class="sidebar-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}">
-        <i class="bi bi-person-gear"></i> <span class="link-text">Manage Users</span>
+         class="sidebar-link {% if request.resolver_match.url_name == 'user_list' and request.resolver_match.namespace == 'accounts' %}active{% endif %}">
+        <i class="bi bi-person-gear"></i>
+        <span class="link-text">Manage Users</span>
       </a>
     </li>
-    {% endif %}
 
-    {% if user.is_admin_role or user.is_advisor or user.is_superuser %}
     <li class="sidebar-item">
       <a href="{% url 'analytics:overview' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'analytics' %}active{% endif %}">
-        <i class="bi bi-bar-chart-line"></i> <span class="link-text">Analytics</span>
+        <i class="bi bi-bar-chart-line"></i>
+        <span class="link-text">Analytics</span>
       </a>
     </li>
     {% endif %}
 
-    <!-- ===================== ACCOUNT — everyone ===================== -->
-    <li class="nav-section-label">Account</li>
+    <!-- === ACCOUNT — everyone === -->
+    <span class="nav-label">Account</span>
 
     <li class="sidebar-item">
       <a href="{% url 'notifications:inbox' %}"
          class="sidebar-link {% if request.resolver_match.namespace == 'notifications' %}active{% endif %}">
-        <i class="bi bi-bell"></i> <span class="link-text">Notifications</span>
-        <span id="sidebar-notif-count" class="badge bg-danger ms-auto" style="display:none"></span>
+        <i class="bi bi-bell"></i>
+        <span class="link-text">Notifications</span>
+        <span id="sidebar-notif-count" class="badge bg-danger" style="display:none"></span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'dashboard:activity_log' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'activity_log' %}active{% endif %}">
-        <i class="bi bi-activity"></i> <span class="link-text">Activity Log</span>
+        <i class="bi bi-activity"></i>
+        <span class="link-text">Activity Log</span>
       </a>
     </li>
 
     <li class="sidebar-item">
       <a href="{% url 'accounts:profile' %}"
          class="sidebar-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
-        <i class="bi bi-person-circle"></i> <span class="link-text">My Profile</span>
+        <i class="bi bi-person-circle"></i>
+        <span class="link-text">My Profile</span>
       </a>
     </li>
 
     <li class="sidebar-item">
-      <a href="{% url 'accounts:logout' %}" class="sidebar-link text-danger">
-        <i class="bi bi-box-arrow-left"></i> <span class="link-text">Sign Out</span>
+      <a href="{% url 'accounts:logout' %}" class="sidebar-link" style="color:#f87171">
+        <i class="bi bi-box-arrow-left"></i>
+        <span class="link-text">Sign Out</span>
       </a>
     </li>
 
   </ul>
 
-  <div class="sidebar-footer">
+  <!-- Sidebar footer: user summary -->
+  <a href="{% url 'accounts:profile' %}" class="sidebar-footer">
     <img src="{{ user.get_avatar_url }}" class="sidebar-avatar" alt="avatar">
     <div class="sidebar-user-info">
-      <div class="fw-semibold small">{{ user.get_full_name|truncatechars:20 }}</div>
-      <small class="text-muted">{{ user.get_role_display }}</small>
+      <span class="uname">{{ user.get_full_name|truncatechars:22 }}</span>
+      <span class="urole">{{ user.get_role_display }}</span>
     </div>
-  </div>
+    <i class="bi bi-chevron-right" style="color:rgba(255,255,255,0.3);font-size:0.75rem"></i>
+  </a>
 
 </nav>
 
 <div id="sidebar-overlay" class="sidebar-overlay"></div>
 
-<!-- MAIN CONTENT -->
+<!-- ══════════════════════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════════════════════ -->
 <div id="main-content" class="main-content">
 
+  <!-- TOPBAR -->
   <header class="topbar">
-    <button id="sidebar-toggle" class="btn btn-icon me-3" title="Toggle sidebar">
+    <button id="sidebar-toggle" class="btn btn-icon me-3" title="Toggle Sidebar">
       <i class="bi bi-list fs-5"></i>
     </button>
 
+    <!-- Breadcrumb -->
     <nav aria-label="breadcrumb" class="flex-grow-1 d-none d-md-block">
       <ol class="breadcrumb mb-0 small">
-        <li class="breadcrumb-item"><a href="{% url 'dashboard:home' %}">Home</a></li>
+        <li class="breadcrumb-item">
+          <a href="{% url 'dashboard:home' %}">
+            <i class="bi bi-house-fill me-1"></i>Home
+          </a>
+        </li>
         {% block breadcrumb %}{% endblock %}
       </ol>
     </nav>
 
-    <form action="{% url 'repository:thesis_list' %}" method="get" class="d-none d-lg-flex me-3">
-      <div class="input-group input-group-sm" style="width:260px">
-        <input type="text" name="q" class="form-control" placeholder="Quick search thesis...">
-        <button class="btn btn-outline-secondary" type="submit">
-          <i class="bi bi-search"></i>
-        </button>
-      </div>
+    <!-- Search -->
+    <form action="{% url 'repository:thesis_list' %}" method="get"
+          class="d-none d-lg-flex me-3 position-relative topbar-search">
+      <i class="bi bi-search search-icon"></i>
+      <input type="text" name="q" class="form-control"
+             placeholder="Search thesis..." style="width:240px;padding-left:36px">
     </form>
 
+    <!-- Topbar actions -->
     <div class="d-flex align-items-center gap-2">
+
+      <!-- Department badge (for dept-scoped roles) -->
+      {% if user.is_dept_head and user.department %}
+      <span class="badge badge-role-dept-head d-none d-sm-inline">
+        {{ user.department.name }}
+      </span>
+      {% endif %}
+      {% if user.is_student and user.program_label %}
+      <span class="badge badge-bsc-cs d-none d-sm-inline" style="font-size:0.65rem">
+        {{ user.program_label }}
+      </span>
+      {% endif %}
+
+      <div class="topbar-divider"></div>
+
+      <!-- Notifications -->
       <a href="{% url 'notifications:inbox' %}"
          class="btn btn-icon position-relative" id="notification-bell" title="Notifications">
         <i class="bi bi-bell fs-5"></i>
         <span id="notif-badge"
               class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-              style="font-size:0.6rem; display:none">0</span>
+              style="font-size:0.55rem;display:none">0</span>
       </a>
 
-      <a href="{% url 'accounts:profile' %}"
-         class="d-flex align-items-center gap-2 text-decoration-none" title="My Profile">
-        <img src="{{ user.get_avatar_url }}" class="topbar-avatar" alt="avatar">
-      </a>
+      <!-- Profile -->
+      <div class="dropdown">
+        <a href="#" class="d-flex align-items-center gap-2 text-decoration-none"
+           data-bs-toggle="dropdown" aria-expanded="false">
+          <img src="{{ user.get_avatar_url }}" class="topbar-avatar" alt="avatar">
+        </a>
+        <div class="dropdown-menu dropdown-menu-end shadow border-0 mt-1" style="min-width:220px;border-radius:12px">
+          <div class="px-4 py-3 border-bottom">
+            <div class="fw-semibold small">{{ user.get_full_name }}</div>
+            <div class="text-muted" style="font-size:0.78rem">{{ user.email }}</div>
+            <span class="badge badge-role-{% if user.is_admin_role %}dept-head{% elif user.is_dean %}dean{% elif user.is_dept_head %}dept-head{% elif user.is_advisor %}advisor{% elif user.is_examiner %}examiner{% else %}student{% endif %} mt-1">
+              {{ user.get_role_display }}
+            </span>
+          </div>
+          <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'accounts:profile' %}">
+            <i class="bi bi-person-circle text-muted"></i> My Profile
+          </a>
+          {% if user.is_dept_head %}
+          <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'dept_admin:settings' %}">
+            <i class="bi bi-gear text-muted"></i> Dept Settings
+          </a>
+          {% endif %}
+          <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{% url 'notifications:inbox' %}">
+            <i class="bi bi-bell text-muted"></i> Notifications
+          </a>
+          <div class="dropdown-divider my-1"></div>
+          <a class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" href="{% url 'accounts:logout' %}">
+            <i class="bi bi-box-arrow-left"></i> Sign Out
+          </a>
+        </div>
+      </div>
     </div>
   </header>
 
+  <!-- Django messages -->
   {% if messages %}
   <div class="px-4 pt-3">
     {% for message in messages %}
-    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
-      <i class="bi bi-info-circle me-2"></i>{{ message|safe }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center gap-2 animate-fade-up" role="alert">
+      <i class="bi
+        {% if message.tags == 'success' %}bi-check-circle-fill
+        {% elif message.tags == 'danger' or message.tags == 'error' %}bi-exclamation-octagon-fill
+        {% elif message.tags == 'warning' %}bi-exclamation-triangle-fill
+        {% else %}bi-info-circle-fill{% endif %}
+        flex-shrink-0"></i>
+      <div>{{ message|safe }}</div>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
     </div>
     {% endfor %}
   </div>
   {% endif %}
 
+  <!-- PAGE CONTENT -->
   <main class="page-content">
     {% block content %}{% endblock %}
   </main>
 
+  <!-- FOOTER -->
   <footer class="page-footer">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
       <span class="text-muted small">
-        &copy; {% now "Y" %} American College of Technology — ACT-RMS
+        &copy; {% now "Y" %} American College of Technology — Research Management System
       </span>
       <span class="text-muted small">
-        <i class="bi bi-shield-lock me-1"></i>Secure Read-Only Access
-        &nbsp;|&nbsp; {{ global_thesis_count }} thesis records
+        <i class="bi bi-shield-lock me-1"></i>
+        {{ global_thesis_count }} thesis records &nbsp;·&nbsp;
+        CS &amp; BA Departments
       </span>
     </div>
   </footer>
 
-</div>
+</div><!-- /.main-content -->
 
 {% else %}
+<!-- Auth layout (login, register, etc.) -->
 <div class="auth-wrapper">
   {% block auth_content %}{% endblock %}
 </div>

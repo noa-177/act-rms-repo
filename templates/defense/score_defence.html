@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Score Defense{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'defense:defense_list' %}">Defenses</a></li>
+<li class="breadcrumb-item active">Score</li>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title"><i class="bi bi-trophy me-2"></i>Score Defense</h1>
+  {% if defense_type == 'proposal' %}
+  <p class="text-muted">Phase 1 Defense — {{ defense.proposal.student.get_full_name }} — {{ defense.defense_date }}</p>
+  {% else %}
+  <p class="text-muted">Final Defense — {{ defense.thesis.title|truncatechars:50 }} — {{ defense.defense_date }}</p>
+  {% endif %}
+</div>
+
+{% if total_weight != 100 %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  <strong>Warning:</strong> Active criteria weights sum to {{ total_weight }}%, not 100%.
+  Contact an admin to correct criterion weights before scoring.
+</div>
+{% endif %}
+
+{% if already_scored %}
+<div class="alert alert-info">
+  <i class="bi bi-info-circle me-2"></i>
+  You have already submitted scores. Submitting again will update your existing scores.
+</div>
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      {% for criterion in criteria %}
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <h6 class="fw-bold mb-1">{{ criterion.name }}</h6>
+              {% if criterion.description %}
+              <small class="text-muted">{{ criterion.description }}</small>
+              {% endif %}
+            </div>
+            <span class="badge bg-primary fs-6">{{ criterion.weight }}%</span>
+          </div>
+
+          <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Score (0–100)</label>
+              {{ form|get_form_field:"score_"|add:criterion.pk|stringformat:"s" }}
+              {% if already_scored and criterion.pk in existing_scores %}
+              <small class="text-muted d-block">Current: {{ existing_scores|dict_get:criterion.pk|attr:"score" }}</small>
+              {% endif %}
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Notes for this criterion</label>
+              <textarea name="notes_{{ criterion.pk }}" class="form-control form-control-sm" rows="2"
+                        placeholder="Optional comments...">{% if already_scored and criterion.pk in existing_scores %}{{ existing_scores|dict_get:criterion.pk|attr:"notes" }}{% endif %}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="alert alert-warning">No criteria defined. Ask admin to configure defense criteria.</div>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card sticky-top" style="top:80px">
+        <div class="card-header"><h6 class="mb-0">Scoring Guide</h6></div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between">
+            <small>90–100</small><span class="badge bg-success">Excellent</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <small>75–89</small><span class="badge bg-primary">Good</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <small>60–74</small><span class="badge bg-info text-dark">Satisfactory</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <small>50–59</small><span class="badge bg-warning text-dark">Needs Work</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <small>Below 50</small><span class="badge bg-danger">Unsatisfactory</span>
+          </li>
+        </ul>
+        <div class="card-body">
+          <div class="alert alert-secondary small mb-0">
+            <strong>Weighted Total</strong> = sum of (score × weight/100) for all criteria.
+            Total weight = {{ total_weight }}%.
+          </div>
+        </div>
+        <div class="card-footer">
+          {% if criteria %}
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-send me-2"></i>{% if already_scored %}Update Scores{% else %}Submit Scores{% endif %}
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
